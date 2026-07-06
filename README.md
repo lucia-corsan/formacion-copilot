@@ -1,6 +1,7 @@
 # Plan Formativo de M365 Copilot
 
-Web de formación con **12 píldoras de vídeo** para ayudar a clientes de Microsoft que empiezan a usar su licencia de Microsoft 365 Copilot.
+Web de formación con **12 píldoras de vídeo** para ayudar a clientes de Microsoft que empiezan a usar su licencia de Microsoft 365 Copilot. El enlace a dicha página es: [Plan de Formación M365 Copilot](https://lucia-corsan.github.io/formacion-copilot/)
+
 
 ## Contenido
 
