@@ -1,23 +1,23 @@
 import React, { useEffect, useState } from "react";
 import { COPILOT_CHAT_URL, type ArchivoPractica, type Pildora } from "../data/plan";
 import { track } from "../lib/analytics";
-import { APP_ICONS, asset, glosificar } from "./icons";
+import { APP_ICONS, asset } from "./icons";
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 
 type Props = {
   raw: Pildora;
   grupoNombre: string;
+  paginaNombre: string;
+  numero: string;
   selDone: boolean;
   finDeVideo: boolean;
   hayPrev: boolean;
   hayNext: boolean;
   copiadoKey: string | null;
-  glosAbierto?: string | null;
   playbackRate: number;
   archivos: ArchivoPractica[];
   videoEl: React.ReactNode;
-  onToggleGlos: (id: string) => void;
   onVolver: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -25,7 +25,6 @@ type Props = {
   onCompletarYSiguiente: () => void;
   onCerrarFinVideo: () => void;
   onCopiarPrompt: (texto: string, idx: number) => void;
-  onIrChuleta: () => void;
   onChangeSpeed: (rate: number) => void;
   onCompartirEnlace: () => void;
   onNotify: (msg: string) => void;
@@ -34,16 +33,16 @@ type Props = {
 export function PildoraDetail({
   raw,
   grupoNombre,
+  paginaNombre,
+  numero,
   selDone,
   finDeVideo,
   hayPrev,
   hayNext,
   copiadoKey,
-  glosAbierto,
   playbackRate,
   archivos,
   videoEl,
-  onToggleGlos,
   onVolver,
   onPrev,
   onNext,
@@ -51,7 +50,6 @@ export function PildoraDetail({
   onCompletarYSiguiente,
   onCerrarFinVideo,
   onCopiarPrompt,
-  onIrChuleta,
   onChangeSpeed,
   onCompartirEnlace,
   onNotify,
@@ -72,8 +70,6 @@ export function PildoraDetail({
       setFbVote(null);
     }
   }, [raw.id]);
-
-  const numTxt = String(raw.id).padStart(2, "0");
 
   const answerQuiz = (optIdx: number) => {
     setQuizSel(optIdx);
@@ -96,7 +92,7 @@ export function PildoraDetail({
       pildora_titulo: raw.titulo,
       util: vote === "up",
     });
-    onNotify("¡Gracias por tu valoración!");
+    onNotify("Valoración guardada.");
   };
 
   const sendFeedbackComment = () => {
@@ -110,7 +106,7 @@ export function PildoraDetail({
     });
     setFbSent(true);
     setFbComment("");
-    onNotify("Comentario enviado. ¡Muchas gracias!");
+    onNotify("Comentario enviado.");
   };
 
   const fileIcon = (nombre: string) => {
@@ -130,7 +126,22 @@ export function PildoraDetail({
     return app ? (
       <img src={APP_ICONS[app]} alt="" style={{ width: 22, height: 22 }} />
     ) : (
-      <span>📄</span>
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 20 20"
+        fill="none"
+        aria-hidden="true"
+        style={{ flexShrink: 0, color: "#605E5C" }}
+      >
+        <path
+          d="M5 2.5h6.5L15 6v11.5H5V2.5Z"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path d="M11 2.5V6.5h4" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
     );
   };
 
@@ -182,13 +193,13 @@ export function PildoraDetail({
               padding: "4px 0",
             }}
           >
-            Fundamentos
+            {paginaNombre}
           </button>
           <span aria-hidden="true">/</span>
           <span>{grupoNombre}</span>
           <span aria-hidden="true">/</span>
           <span style={{ color: "#323130", fontWeight: 600 }}>
-            Píldora {numTxt}
+            Píldora {numero}
           </span>
         </nav>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -241,7 +252,7 @@ export function PildoraDetail({
             color: "#201F1E",
           }}
         >
-          {glosificar(raw.titulo, glosAbierto, onToggleGlos)}
+          {raw.titulo}
         </h1>
         <div
           style={{
@@ -336,7 +347,7 @@ export function PildoraDetail({
                   ✕
                 </button>
                 <span style={{ color: "#fff", fontSize: "21px", fontWeight: 700 }}>
-                  ¡Píldora terminada!
+                  Píldora terminada
                 </span>
                 <div
                   style={{
@@ -445,9 +456,6 @@ export function PildoraDetail({
                 </button>
               ))}
             </div>
-            {raw.subtitulos ? (
-              <span>Subtítulos disponibles en el reproductor (CC).</span>
-            ) : null}
           </div>
         </div>
       ) : (
@@ -520,7 +528,7 @@ export function PildoraDetail({
           }}
         >
           {raw.resumen.map((item, idx) => (
-            <li key={idx}>{glosificar(item, glosAbierto, onToggleGlos)}</li>
+            <li key={idx}>{item}</li>
           ))}
         </ul>
       </div>
@@ -558,7 +566,7 @@ export function PildoraDetail({
             }}
           >
             {raw.objetivos.map((o, oIdx) => (
-              <li key={oIdx}>{glosificar(o, glosAbierto, onToggleGlos)}</li>
+              <li key={oIdx}>{o}</li>
             ))}
           </ul>
         </div>
@@ -583,54 +591,31 @@ export function PildoraDetail({
               color: "#201F1E",
             }}
           >
-            <span className="glos" tabIndex={0}>
-              Prompts
-              <i className="glos-i">i</i>
-              <span className="glos-tip">
-                <strong>Prompt</strong> = indicación o instrucción. Es el
-                mensaje que escribes a Copilot pidiéndole algo. Cuanto más claro
-                y concreto, mejor será la respuesta.
-              </span>
-            </span>{" "}
-            para copiar y probar
+            Prompts para copiar y probar
           </h2>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-            <a
-              href={COPILOT_CHAT_URL}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() =>
-                track("open_copilot_clicked", {
-                  pildora_id: raw.id,
-                  pildora_titulo: raw.titulo,
-                })
-              }
-              className="hv4"
-              style={{
-                background: "#0078D4",
-                color: "#fff",
-                textDecoration: "none",
-                fontSize: "13.5px",
-                fontWeight: 600,
-                padding: "7px 14px",
-                borderRadius: "4px",
-              }}
-            >
-              Abrir M365 Copilot ↗
-            </a>
-            <span
-              onClick={onIrChuleta}
-              className="hv7"
-              style={{
-                fontSize: "13px",
-                fontWeight: 600,
-                color: "#605E5C",
-                cursor: "pointer",
-              }}
-            >
-              Ver todos los prompts
-            </span>
-          </div>
+          <a
+            href={COPILOT_CHAT_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() =>
+              track("open_copilot_clicked", {
+                pildora_id: raw.id,
+                pildora_titulo: raw.titulo,
+              })
+            }
+            className="hv4"
+            style={{
+              background: "#0078D4",
+              color: "#fff",
+              textDecoration: "none",
+              fontSize: "13.5px",
+              fontWeight: 600,
+              padding: "7px 14px",
+              borderRadius: "4px",
+            }}
+          >
+            Abrir Copilot ↗
+          </a>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {raw.prompts.map((texto, i) => {
@@ -718,7 +703,7 @@ export function PildoraDetail({
               borderRadius: "999px",
             }}
           >
-            Reto · {raw.reto.tiempo}
+            Reto de {raw.reto.tiempo}
           </span>
         </div>
         <ol

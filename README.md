@@ -1,32 +1,31 @@
-# Plan Formativo de M365 Copilot
+# Plan Formativo de Copilot
 
-Web de formación con **13 píldoras prácticas** para ayudar a clientes de Microsoft que empiezan a usar su licencia de Microsoft 365 Copilot. El enlace a dicha página es: [Plan de Formación M365 Copilot](https://lucia-corsan.github.io/formacion-copilot/)
+Web de formación con **28 píldoras prácticas** para aprender a usar Copilot, sus agentes y Cowork. El enlace a la web es: [Plan Formativo de Copilot](https://lucia-corsan.github.io/formacion-copilot/)
 
 
 ## Contenido
 
-- **Primeros pasos** — interfaz + seguridad, puntos de acceso
-- **Trabaja con M365 Copilot Chat** — archivos, creación de contenido, prompts
-- **Personaliza y crea** — memorias e instrucciones, Modo Create, Pages y Loop
-- **M365 Copilot en las aplicaciones** — Word, Excel, Outlook, PowerPoint y Teams
+- **Fundamentos (16 píldoras)** — licencia y seguridad, prompts, archivos, personalización, Create, Pages, Loop, Notebooks, Word, Excel, PowerPoint, Outlook, Teams, Forms y un caso integrador
+- **Agentes (6 píldoras)** — introducción, Prompt Coach, Researcher, Analyst, creación y publicación
+- **Cowork (6 píldoras)** — tareas y contexto, documentos, comunicaciones, aprobaciones y automatizaciones
 
-Cada píldora incluye vídeo (con control de velocidad y soporte de subtítulos `.vtt`), resumen en 20 segundos sin audio, objetivos, prompts copiables con acceso directo a M365 Copilot, reto práctico de 2 minutos, archivos descargables de ejemplo, micro-quiz de comprobación, recursos oficiales verificados y valoración en 1 clic. El progreso se guarda en el navegador (`localStorage`) y se puede exportar con un enlace portable (`?progreso=...`), sin servidor ni login.
+Cada píldora incluye objetivos, resumen, prompts copiables, reto práctico, micro-quiz y recursos. Las píldoras con vídeo incluyen control de velocidad y soporte de subtítulos `.vtt`; hay archivos de práctica donde corresponde. El progreso se guarda en el navegador (`localStorage`) y se puede exportar con un enlace portable (`?progreso=...`), sin servidor ni login.
 
 ## Rutas compartibles
 
-- `/` — portada con filtros rápidos, buscador y mosaico de progreso
-- `/pildora/01/` … `/pildora/13/` — enlace directo a cada píldora (con OpenGraph propio para Teams/LinkedIn)
-- `/chuleta/` — chuleta imprimible con todos los prompts
+- `/` — landing con los tres tracks y acceso al plan formativo
+- `/formacion/` — catálogo de Fundamentos con buscador y progreso
+- `/pildora/01/` … `/pildora/28/` — enlace directo a cada píldora (con OpenGraph propio para Teams/LinkedIn)
 - `/certificado/` — certificado imprimible / compartible en LinkedIn
-- `/equipo/`, `/agentes/`, `/cowork/` — equipo y próximos bloques
+- `/equipo/`, `/agentes/`, `/cowork/` — equipo y catálogos de aprendizaje
 
 ## Estructura del repo
 
 Proyecto [Astro](https://astro.build) con islas React.
 
-- `src/pages/` — rutas estáticas de Astro (`index.astro`, `pildora/[id].astro`, `chuleta.astro`, `certificado.astro`, `equipo.astro`, `agentes.astro`, `cowork.astro`).
+- `src/pages/` — rutas estáticas de Astro (`index.astro`, `formacion.astro`, `pildora/[id].astro`, `certificado.astro`, `equipo.astro`, `agentes.astro`, `cowork.astro`).
 - `src/components/App.tsx`, `PildoraDetail.tsx`, `SecondaryViews.tsx`, `icons.ts` — aplicación y vistas.
-- `src/data/plan.ts` — píldoras, grupos, filtros, resúmenes, retos, quizzes, prompts, recursos y archivos de práctica.
+- `src/data/plan.ts` — píldoras, grupos, resúmenes, retos, quizzes, prompts, recursos y archivos de práctica.
 - `src/lib/analytics.ts` — inicialización de PostHog (región EU) y helpers.
 - `src/lib/videoTracking.ts` — medición de visualización de vídeo.
 - `src/styles/global.css` — estilos globales, animaciones y diseño responsive.

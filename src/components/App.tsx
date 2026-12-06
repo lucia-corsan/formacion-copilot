@@ -1,15 +1,13 @@
 import React from "react";
-import { FILTROS, plan, type FilterTag, type Pildora } from "../data/plan";
+import { plan, type Pildora } from "../data/plan";
 import { initAnalytics, track, trackPageview } from "../lib/analytics";
 import { VideoTracker } from "../lib/videoTracking";
-import { BASE_PATH, PILDORA_APP_ICON, asset, glosificar } from "./icons";
+import { BASE_PATH, PILDORA_APP_ICON, asset } from "./icons";
 import { PildoraDetail } from "./PildoraDetail";
 import {
   CelebracionModal,
   CertificadoView,
-  ChuletaView,
   EquipoView,
-  ProxView,
 } from "./SecondaryViews";
 
 type Props = {
@@ -29,22 +27,21 @@ type State = {
   finVideo: number | null;
   nombreCert: string;
   celebracionCerrada: boolean;
-  glosAbierto: string | null;
-  filtro: string;
   busqueda: string;
   playbackRate: number;
 };
 
-const BASE_TITLE = "Plan Formativo M365 Copilot";
+const BASE_TITLE = "Plan Formativo de Copilot";
 
 function routePath(vista: string, selId: number): string {
   const b = BASE_PATH;
+  if (vista === "fundamentos") {
+    return `${b}/formacion/`;
+  }
   if (vista === "detalle") {
     return `${b}/pildora/${String(selId).padStart(2, "0")}/`;
   }
-  if (
-    ["chuleta", "equipo", "certificado", "agentes", "cowork"].includes(vista)
-  ) {
+  if (["equipo", "certificado", "agentes", "cowork"].includes(vista)) {
     return `${b}/${vista}/`;
   }
   return `${b}/`;
@@ -53,15 +50,16 @@ function routePath(vista: string, selId: number): string {
 function pageTitle(vista: string, selId: number): string {
   if (vista === "detalle") {
     const p = plan.pildoras.find((x) => x.id === selId);
-    if (p)
-      return `${String(p.id).padStart(2, "0")} · ${p.titulo} · ${BASE_TITLE}`;
+    if (p) {
+      const numero = String(plan.pildoras.indexOf(p) + 1).padStart(2, "0");
+      return `${numero} ${p.titulo} | ${BASE_TITLE}`;
+    }
   }
   const map: Record<string, string> = {
-    chuleta: `Chuleta de prompts · ${BASE_TITLE}`,
-    equipo: `El equipo · ${BASE_TITLE}`,
-    certificado: `Mi certificado · ${BASE_TITLE}`,
-    agentes: `Agentes · ${BASE_TITLE}`,
-    cowork: `Cowork · ${BASE_TITLE}`,
+    equipo: `El equipo | ${BASE_TITLE}`,
+    certificado: `Mi certificado | ${BASE_TITLE}`,
+    agentes: `Agentes | ${BASE_TITLE}`,
+    cowork: `Cowork | ${BASE_TITLE}`,
   };
   return map[vista] || BASE_TITLE;
 }
@@ -73,7 +71,7 @@ function parseLocation(): { vista: string; selId: number } | null {
     rel = rel.slice(BASE_PATH.length);
   }
   rel = rel.replace(/^\/+|\/+$/g, "");
-  if (!rel) return { vista: "fundamentos", selId: 1 };
+  if (!rel || rel === "formacion") return { vista: "fundamentos", selId: 1 };
   const m = rel.match(/^pildora\/(\d+)$/i);
   if (m) {
     const id = parseInt(m[1], 10);
@@ -81,7 +79,7 @@ function parseLocation(): { vista: string; selId: number } | null {
       return { vista: "detalle", selId: id };
     }
   }
-  if (["chuleta", "equipo", "certificado", "agentes", "cowork"].includes(rel)) {
+  if (["equipo", "certificado", "agentes", "cowork"].includes(rel)) {
     return { vista: rel, selId: 1 };
   }
   return { vista: "fundamentos", selId: 1 };
@@ -113,8 +111,6 @@ export default class App extends React.Component<Props, State> {
       finVideo: null,
       nombreCert: "",
       celebracionCerrada: false,
-      glosAbierto: null,
-      filtro: "todas",
       busqueda: "",
       playbackRate: 1,
     };
@@ -281,8 +277,11 @@ export default class App extends React.Component<Props, State> {
 
   volver = () => {
     this.flushVideo();
-    this.setState({ vista: "fundamentos", finVideo: null });
-    this.pushRoute("fundamentos", this.state.selId);
+    const p = plan.pildoras.find((item) => item.id === this.state.selId);
+    const group = p && plan.grupos.find((item) => item.id === p.grupo);
+    const destino = group?.pagina || "fundamentos";
+    this.setState({ vista: destino, finVideo: null });
+    this.pushRoute(destino, this.state.selId);
     const y = this._scrollAntes || 0;
     requestAnimationFrame(() => window.scrollTo(0, y));
   };
@@ -334,46 +333,52 @@ export default class App extends React.Component<Props, State> {
       finVideo,
       nombreCert,
       celebracionCerrada,
-      glosAbierto,
-      filtro,
       busqueda,
       playbackRate,
     } = this.state;
 
     const totalPildoras = pildoras.length;
+    const ordinal = (id: number) =>
+      String(pildoras.findIndex((p) => p.id === id) + 1).padStart(2, "0");
     const done = (id: number) => completadas.includes(id);
     const nDone = completadas.filter((id) =>
       pildoras.some((p) => p.id === id),
     ).length;
-    const siguiente = pildoras.find((p) => !done(p.id)) || pildoras[0];
-    const totalMin = pildoras.reduce((acc, p) => acc + p.durMin, 0);
+    const isCatalogView = ["fundamentos", "agentes", "cowork"].includes(vista);
+    const pildorasVista = isCatalogView
+      ? pildoras.filter(
+          (p) =>
+            plan.grupos.find((g) => g.id === p.grupo)?.pagina === vista,
+        )
+      : pildoras;
+    const totalPildorasVista = pildorasVista.length;
+    const nDoneVista = pildorasVista.filter((p) => done(p.id)).length;
+    const siguiente =
+      pildorasVista.find((p) => !done(p.id)) || pildorasVista[0] || pildoras[0];
+    const totalMinVista = pildorasVista.reduce((acc, p) => acc + p.durMin, 0);
 
-    const toggleGlos = (id: string) =>
-      this.setState((s) => ({ glosAbierto: s.glosAbierto === id ? null : id }));
-
-    const enFund = [
-      "fundamentos",
-      "detalle",
-      "chuleta",
-      "certificado",
-    ].includes(vista);
+    const paginaDetalle =
+      vista === "detalle"
+        ? plan.grupos.find(
+            (g) =>
+              g.id ===
+              plan.pildoras.find((p) => p.id === selId)?.grupo,
+          )?.pagina
+        : undefined;
+    const paginaActiva =
+      paginaDetalle || (vista === "certificado" ? "fundamentos" : vista);
     const tabStyle = (v: string) => ({
-      color: (v === "fundamentos" ? enFund : vista === v)
+      color: paginaActiva === v
         ? "#0078D4"
         : "#605E5C",
-      background: (v === "fundamentos" ? enFund : vista === v)
+      background: paginaActiva === v
         ? "#EFF6FC"
         : "transparent",
     });
 
-    // Filtrado en Fundamentos
+    // Búsqueda en el catálogo actual
     const q = busqueda.trim().toLowerCase();
     const coincide = (p: Pildora) => {
-      if (filtro === "pendientes") {
-        if (done(p.id)) return false;
-      } else if (filtro !== "todas" && !p.tags.includes(filtro as FilterTag)) {
-        return false;
-      }
       if (!q) return true;
       const haystack = [
         p.titulo,
@@ -387,20 +392,19 @@ export default class App extends React.Component<Props, State> {
       return haystack.includes(q);
     };
 
-    const gruposFund = grupos
-      .filter((g) => g.pagina === "fundamentos")
+    const gruposVista = grupos
+      .filter((g) => g.pagina === vista)
       .map((g) => {
         const items = pildoras.filter((p) => p.grupo === g.id && coincide(p));
-        const esCarrusel = items.length > 4 && filtro === "todas" && !q;
+        const esCarrusel = items.length > 4 && !q;
         return { ...g, items, esCarrusel };
       })
       .filter((g) => g.items.length > 0);
 
-    // Mosaico hero: 12 tiles en 4x3 + Píldora 13 (Teams) a ancho completo abajo
+    // Vista rápida del progreso del bloque actual
     const tileColors = ["#F25022", "#7FBA00", "#00A4EF", "#FFB900"];
-    const tiles = pildoras.map((p, i) => {
+    const tiles = pildorasVista.map((p, i) => {
       const esSig = p.id === siguiente.id && !done(p.id);
-      const esAnchoCompleto = i === 12; // Píldora 13 Teams debajo de la cuadrícula 4x3
       const img = PILDORA_APP_ICON[p.id] || "";
       if (done(p.id)) {
         return {
@@ -410,7 +414,6 @@ export default class App extends React.Component<Props, State> {
           border: "1px solid transparent",
           icono: "✓",
           img: "",
-          esAnchoCompleto,
         };
       }
       if (esSig) {
@@ -421,7 +424,6 @@ export default class App extends React.Component<Props, State> {
           border: "1.5px solid #0078D4",
           icono: "▶",
           img: "",
-          esAnchoCompleto,
         };
       }
       return {
@@ -431,7 +433,6 @@ export default class App extends React.Component<Props, State> {
         border: "1px solid #D2D0CE",
         icono: "",
         img,
-        esAnchoCompleto,
       };
     });
 
@@ -511,20 +512,6 @@ export default class App extends React.Component<Props, State> {
       </video>
     ) : null;
 
-    // Próximamente
-    const proxData =
-      vista === "agentes"
-        ? {
-            titulo: "Agentes, muy pronto",
-            texto:
-              "Estamos preparando píldoras para aprender a usar agentes ya creados y construir los tuyos en Microsoft 365 Copilot.",
-          }
-        : {
-            titulo: "Cowork, muy pronto",
-            texto:
-              "Estamos preparando píldoras sobre cómo trabajar con Cowork en Microsoft 365 Copilot.",
-          };
-
     const compartirLinkedIn = () => {
       track("linkedin_share_clicked");
       window.open(
@@ -559,7 +546,7 @@ export default class App extends React.Component<Props, State> {
       if (!text) return;
       track("suggestion_submitted", { sugerencia: text });
       this.setState({ sugerencia: "" });
-      this.showToast("¡Gracias! Hemos registrado tu sugerencia.");
+      this.showToast("Sugerencia registrada.");
     };
 
     const fechaHoy = new Date().toLocaleDateString("es-ES", {
@@ -570,7 +557,6 @@ export default class App extends React.Component<Props, State> {
 
     return (
       <div
-        onClick={() => glosAbierto && this.setState({ glosAbierto: null })}
         style={{
           minHeight: "100vh",
           display: "flex",
@@ -630,7 +616,7 @@ export default class App extends React.Component<Props, State> {
                   color: "#201F1E",
                 }}
               >
-                Plan Formativo · M365 Copilot
+                Plan Formativo de Copilot
               </span>
             </div>
 
@@ -640,9 +626,8 @@ export default class App extends React.Component<Props, State> {
             >
               {[
                 { id: "fundamentos", label: "Fundamentos" },
-                { id: "chuleta", label: "Prompts" },
-                { id: "agentes", label: "Agentes", pronto: true },
-                { id: "cowork", label: "Cowork", pronto: true },
+                { id: "agentes", label: "Agentes" },
+                { id: "cowork", label: "Cowork" },
                 { id: "equipo", label: "El equipo" },
               ].map((t) => (
                 <button
@@ -665,20 +650,6 @@ export default class App extends React.Component<Props, State> {
                   }}
                 >
                   <span>{t.label}</span>
-                  {t.pronto ? (
-                    <span
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 500,
-                        background: "#F3F2F1",
-                        color: "#605E5C",
-                        padding: "2px 6px",
-                        borderRadius: "4px",
-                      }}
-                    >
-                      Pronto
-                    </span>
-                  ) : null}
                 </button>
               ))}
             </nav>
@@ -686,15 +657,15 @@ export default class App extends React.Component<Props, State> {
             <div className="nav-copilot-logo" style={{ display: "flex", alignItems: "center" }}>
               <img
                 src={asset("/img/copilot-logo.png")}
-                alt="Microsoft Copilot"
+                alt="Copilot"
                 style={{ height: "28px" }}
               />
             </div>
           </div>
         </header>
 
-        {/* VISTA FUNDAMENTOS */}
-        {vista === "fundamentos" ? (
+        {/* CATÁLOGOS */}
+        {isCatalogView ? (
           <main style={{ flex: 1 }}>
             {/* HERO */}
             <section
@@ -722,6 +693,16 @@ export default class App extends React.Component<Props, State> {
                     gap: "16px",
                   }}
                 >
+                  <img
+                    src={asset(`/img/track-${vista}.svg`)}
+                    alt=""
+                    className="hero-illustration"
+                    style={{
+                      height: "104px",
+                      width: "auto",
+                      alignSelf: "flex-start",
+                    }}
+                  />
                   <h1
                     className="hero-title"
                     style={{
@@ -733,7 +714,11 @@ export default class App extends React.Component<Props, State> {
                       color: "#201F1E",
                     }}
                   >
-                    Domina los fundamentos de M365 Copilot
+                    {vista === "fundamentos"
+                      ? "Domina los fundamentos de Copilot"
+                      : vista === "agentes"
+                        ? "Aprende a trabajar con agentes"
+                        : "Trabaja con Copilot Cowork"}
                   </h1>
                   <p
                     style={{
@@ -744,8 +729,8 @@ export default class App extends React.Component<Props, State> {
                       maxWidth: "560px",
                     }}
                   >
-                    {totalPildoras} píldoras de 3 a 8 minutos ({totalMin} min en
-                    total) con resumen, prompts copiables y retos prácticos.
+                    {totalPildorasVista} píldoras ({totalMinVista} min en total)
+                    con resumen, prompts copiables y retos prácticos.
                   </p>
 
                   {this.props.mostrarProgreso !== false ? (
@@ -774,11 +759,11 @@ export default class App extends React.Component<Props, State> {
                           cursor: "pointer",
                         }}
                       >
-                        {nDone === 0
-                          ? "Empezar por la píldora 1"
-                          : nDone === totalPildoras
+                        {nDoneVista === 0
+                          ? `Empezar por la píldora ${ordinal(siguiente.id)}`
+                          : nDoneVista === totalPildorasVista
                             ? "Repasar desde el principio"
-                            : `Continuar por la píldora ${siguiente.id}`}
+                            : `Continuar por la píldora ${ordinal(siguiente.id)}`}
                       </button>
 
                       {nDone > 0 ? (
@@ -799,11 +784,7 @@ export default class App extends React.Component<Props, State> {
                         >
                           Guardar enlace de progreso
                         </button>
-                      ) : (
-                        <span style={{ fontSize: "13.5px", color: "#605E5C" }}>
-                          Tu progreso se guarda en este navegador
-                        </span>
-                      )}
+                      ) : null}
 
                       {nDone === totalPildoras ? (
                         <button
@@ -828,7 +809,7 @@ export default class App extends React.Component<Props, State> {
                   ) : null}
                 </div>
 
-                {/* Mosaico interactivo 4x3 + Píldora 13 Teams */}
+                {/* Progreso del bloque */}
                 <div
                   className="mosaic-panel"
                   style={{
@@ -862,88 +843,58 @@ export default class App extends React.Component<Props, State> {
                       style={{
                         fontSize: "13px",
                         fontWeight: 600,
-                        color: nDone === totalPildoras ? "#107C41" : "#605E5C",
+                        color:
+                          nDoneVista === totalPildorasVista
+                            ? "#107C41"
+                            : "#605E5C",
                       }}
                     >
-                      {nDone} de {totalPildoras} completadas
+                      {nDoneVista} de {totalPildorasVista} completadas
                     </span>
                   </div>
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "repeat(4, 1fr)",
+                      gridTemplateColumns: `repeat(${vista === "fundamentos" ? 4 : 3}, 1fr)`,
                       gap: "8px",
                     }}
                   >
                     {tiles.map((t) => (
                       <button
                         key={t.p.id}
-                        title={`${String(t.p.id).padStart(2, "0")} · ${t.p.titulo}`}
+                        title={`Píldora ${ordinal(t.p.id)}: ${t.p.titulo}`}
                         onClick={() => this.abrir(t.p.id)}
                         className="hv1"
                         style={{
-                          gridColumn: t.esAnchoCompleto ? "1 / -1" : undefined,
-                          aspectRatio: t.esAnchoCompleto ? "auto" : "1 / 1",
-                          padding: t.esAnchoCompleto ? "10px 12px" : "4px",
+                          aspectRatio: "1 / 1",
+                          padding: "4px",
                           borderRadius: "6px",
                           background: t.bg,
                           color: t.fg,
                           border: t.border,
                           display: "flex",
-                          flexDirection: t.esAnchoCompleto ? "row" : "column",
+                          flexDirection: "column",
                           alignItems: "center",
-                          justifyContent: t.esAnchoCompleto
-                            ? "space-between"
-                            : "center",
+                          justifyContent: "center",
                           gap: "4px",
                           cursor: "pointer",
                           fontFamily: "inherit",
                         }}
                       >
-                        {t.esAnchoCompleto ? (
-                          <>
-                            <span
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "8px",
-                                fontSize: "12.5px",
-                                fontWeight: 700,
-                              }}
-                            >
-                              {t.img ? (
-                                <img
-                                  src={t.img}
-                                  alt=""
-                                  style={{ width: 16, height: 16 }}
-                                />
-                              ) : (
-                                <span>{t.icono || "13"}</span>
-                              )}
-                              <span>13 · Copilot en Teams</span>
-                            </span>
-                            <span style={{ fontSize: "11px", fontWeight: 600 }}>
-                              {t.icono || "Reuniones"}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            {t.img ? (
-                              <img
-                                src={t.img}
-                                alt=""
-                                style={{ width: 16, height: 16, opacity: 0.7 }}
-                              />
-                            ) : t.icono ? (
-                              <span style={{ fontSize: "15px", lineHeight: 1 }}>
-                                {t.icono}
-                              </span>
-                            ) : null}
-                            <span style={{ fontSize: "11.5px", fontWeight: 700 }}>
-                              {String(t.p.id).padStart(2, "0")}
-                            </span>
-                          </>
-                        )}
+                        {t.img ? (
+                          <img
+                            src={t.img}
+                            alt=""
+                            style={{ width: 16, height: 16, opacity: 0.7 }}
+                          />
+                        ) : t.icono ? (
+                          <span style={{ fontSize: "15px", lineHeight: 1 }}>
+                            {t.icono}
+                          </span>
+                        ) : null}
+                        <span style={{ fontSize: "11.5px", fontWeight: 700 }}>
+                          {ordinal(t.p.id)}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -951,7 +902,7 @@ export default class App extends React.Component<Props, State> {
               </div>
             </section>
 
-            {/* FILTROS Y BUSCADOR */}
+            {/* BUSCADOR */}
             <div
               className="section-wrap"
               style={{
@@ -963,55 +914,29 @@ export default class App extends React.Component<Props, State> {
                 gap: "36px",
               }}
             >
-              <div className="filter-bar">
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  {FILTROS.map((f) => (
-                    <button
-                      key={f.id}
-                      className={
-                        "filter-chip" + (filtro === f.id ? " active" : "")
-                      }
-                      onClick={() => {
-                        this.setState({ filtro: f.id });
-                        track("filter_used", { filtro: f.id });
-                      }}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-                <div
+              <div className="search-bar">
+                <label
+                  htmlFor="buscar-pildoras"
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    flex: "1 1 260px",
-                    maxWidth: "380px",
+                    fontSize: "13.5px",
+                    fontWeight: 600,
+                    color: "#323130",
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  <label
-                    htmlFor="buscar-pildoras"
-                    style={{
-                      fontSize: "13.5px",
-                      fontWeight: 600,
-                      color: "#323130",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    Buscar
-                  </label>
-                  <input
-                    id="buscar-pildoras"
-                    type="search"
-                    className="search-input"
-                    value={busqueda}
-                    onChange={(e) => this.setState({ busqueda: e.target.value })}
-                    placeholder="Ej.: Excel, Teams, correo"
-                  />
-                </div>
+                  Buscar
+                </label>
+                <input
+                  id="buscar-pildoras"
+                  type="search"
+                  className="search-input"
+                  value={busqueda}
+                  onChange={(e) => this.setState({ busqueda: e.target.value })}
+                  placeholder="Ej.: Excel, Teams, correo"
+                />
               </div>
 
-              {gruposFund.length === 0 ? (
+              {gruposVista.length === 0 ? (
                 <div
                   style={{
                     background: "#fff",
@@ -1026,12 +951,10 @@ export default class App extends React.Component<Props, State> {
                   }}
                 >
                   <span style={{ fontSize: "16px", fontWeight: 600, color: "#201F1E" }}>
-                    No hemos encontrado píldoras con ese filtro.
+                    No hay píldoras que coincidan con esa búsqueda.
                   </span>
                   <button
-                    onClick={() =>
-                      this.setState({ filtro: "todas", busqueda: "" })
-                    }
+                    onClick={() => this.setState({ busqueda: "" })}
                     className="hv4"
                     style={{
                       background: "#0078D4",
@@ -1049,7 +972,7 @@ export default class App extends React.Component<Props, State> {
                   </button>
                 </div>
               ) : (
-                gruposFund.map((g) => (
+                gruposVista.map((g) => (
                   <section
                     key={g.id}
                     style={{
@@ -1082,7 +1005,7 @@ export default class App extends React.Component<Props, State> {
                             color: "#201F1E",
                           }}
                         >
-                          {glosificar(g.nombre, glosAbierto, toggleGlos)}
+                          {g.nombre}
                         </h2>
                         <span
                           style={{
@@ -1188,20 +1111,7 @@ export default class App extends React.Component<Props, State> {
                                     height: 24,
                                   }}
                                 />
-                              ) : (
-                                <span
-                                  style={{
-                                    position: "absolute",
-                                    top: 12,
-                                    left: 12,
-                                    fontSize: "12px",
-                                    fontWeight: 700,
-                                    color: "#605E5C",
-                                  }}
-                                >
-                                  {String(p.id).padStart(2, "0")}
-                                </span>
-                              )}
+                              ) : null}
                               <span
                                 style={{
                                   position: "absolute",
@@ -1218,27 +1128,19 @@ export default class App extends React.Component<Props, State> {
                               >
                                 {p.dur}
                               </span>
-                              <div className="play-badge">
-                                {p.video ? "▶" : "✎"}
-                              </div>
-                              {!p.video ? (
+                              {p.video ? (
+                                <div className="play-badge">▶</div>
+                              ) : (
                                 <span
                                   style={{
-                                    position: "absolute",
-                                    bottom: 8,
-                                    left: 12,
-                                    background: "#fff",
-                                    border: "1px solid #E1DFDD",
-                                    color: "#605E5C",
-                                    fontSize: "11px",
+                                    fontSize: "12.5px",
                                     fontWeight: 600,
-                                    padding: "2px 8px",
-                                    borderRadius: "4px",
+                                    color: "#605E5C",
                                   }}
                                 >
-                                  Guía y prompts (vídeo pronto)
+                                  Vídeo pendiente
                                 </span>
-                              ) : null}
+                              )}
                             </div>
 
                             <div
@@ -1265,7 +1167,7 @@ export default class App extends React.Component<Props, State> {
                                     color: "#605E5C",
                                   }}
                                 >
-                                  Píldora {String(p.id).padStart(2, "0")}
+                                  Píldora {ordinal(p.id)}
                                 </span>
                                 {this.props.mostrarNiveles !== false ? (
                                   <span
@@ -1399,16 +1301,22 @@ export default class App extends React.Component<Props, State> {
           <PildoraDetail
             raw={raw}
             grupoNombre={grupoSel.nombre}
+            paginaNombre={
+              grupoSel.pagina === "agentes"
+                ? "Agentes"
+                : grupoSel.pagina === "cowork"
+                  ? "Cowork"
+                  : "Fundamentos"
+            }
+            numero={ordinal(raw.id)}
             selDone={selDone}
             finDeVideo={finVideo === raw.id}
             hayPrev={hayPrev}
             hayNext={hayNext}
             copiadoKey={copiadoKey}
-            glosAbierto={glosAbierto}
             playbackRate={playbackRate}
             archivos={plan.archivos[raw.id] || []}
             videoEl={videoEl}
-            onToggleGlos={toggleGlos}
             onVolver={this.volver}
             onPrev={() => hayPrev && this.abrir(pildoras[rawIdx - 1].id)}
             onNext={() => hayNext && this.abrir(pildoras[rawIdx + 1].id)}
@@ -1433,7 +1341,6 @@ export default class App extends React.Component<Props, State> {
                 1800,
               );
             }}
-            onIrChuleta={() => this.nav("chuleta")}
             onChangeSpeed={(rate) => {
               this.setState({ playbackRate: rate });
               if (this.videoEl) this.videoEl.playbackRate = rate;
@@ -1444,33 +1351,6 @@ export default class App extends React.Component<Props, State> {
             }}
             onCompartirEnlace={copiarEnlacePildora}
             onNotify={(msg) => this.showToast(msg)}
-          />
-        ) : null}
-
-        {/* CHULETA */}
-        {vista === "chuleta" ? (
-          <ChuletaView
-            grupos={grupos.map((g) => ({
-              nombre: g.nombre,
-              color: g.color,
-              items: pildoras
-                .filter((p) => p.grupo === g.id)
-                .map((p) => ({
-                  numTxt: String(p.id).padStart(2, "0"),
-                  titulo: p.titulo,
-                  listaPrompts: p.prompts,
-                })),
-            }))}
-            onVolver={() => this.nav("fundamentos")}
-            onImprimir={() => {
-              track("cheatsheet_printed");
-              window.print();
-            }}
-            onCopiar={(texto) => {
-              navigator.clipboard.writeText(texto).catch(() => {});
-              track("prompt_copied", { origen: "chuleta" });
-              this.showToast("Prompt copiado al portapapeles");
-            }}
           />
         ) : null}
 
@@ -1497,21 +1377,6 @@ export default class App extends React.Component<Props, State> {
 
         {/* EQUIPO */}
         {vista === "equipo" ? <EquipoView /> : null}
-
-        {/* AGENTES / COWORK */}
-        {vista === "agentes" || vista === "cowork" ? (
-          <ProxView
-            titulo={proxData.titulo}
-            texto={proxData.texto}
-            onInteres={() => {
-              track("upcoming_interest_clicked", { bloque: vista });
-              this.showToast(
-                `¡Apuntado! Hemos registrado tu interés en ${vista === "agentes" ? "Agentes" : "Cowork"}.`,
-              );
-            }}
-            onVolver={() => this.nav("fundamentos")}
-          />
-        ) : null}
 
         {/* MODAL CELEBRACIÓN */}
         {nDone === totalPildoras &&
@@ -1576,15 +1441,8 @@ export default class App extends React.Component<Props, State> {
               color: "#605E5C",
             }}
           >
-            <span>Plan Formativo M365 Copilot</span>
+            <span>Plan Formativo de Copilot</span>
             <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
-              <span
-                onClick={() => this.nav("chuleta")}
-                className="hv7"
-                style={{ cursor: "pointer" }}
-              >
-                Chuleta de prompts
-              </span>
               <span
                 onClick={() => this.nav("certificado")}
                 className="hv7"

@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import App from '../components/App';
+---
+<Layout
+  title="Fundamentos | Plan Formativo de Copilot"
+  description="Recorre las píldoras de fundamentos para usar Copilot en tu trabajo."
+  pathname="formacion/"
+>
+  <App client:load initialVista="fundamentos" />
+</Layout>

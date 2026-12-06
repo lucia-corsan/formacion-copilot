@@ -1,5 +1,3 @@
-import React from "react";
-
 export const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export const asset = (path: string) =>
@@ -52,71 +50,3 @@ export const PILDORA_APP_ICON: Record<number, string> = {
   12: APP_ICONS.powerpoint,
   13: APP_ICONS.teams,
 };
-
-const DEFS: Record<string, [string, string]> = {
-  prompt: [
-    "Prompt",
-    " = indicación. Es el mensaje que escribes a Copilot pidiéndole algo. Cuanto más claro y concreto, mejor será la respuesta.",
-  ],
-  chat: [
-    "Chat",
-    " = conversación. La ventana donde escribes tus peticiones y Copilot te responde.",
-  ],
-  pages: [
-    "Pages",
-    " = páginas. Convierte una respuesta de Copilot en un documento editable para trabajarlo con tu equipo.",
-  ],
-  loop: [
-    "Loop",
-    ": aplicación de Microsoft 365 para colaborar en tiempo real sobre contenido compartido.",
-  ],
-  create: [
-    "Create",
-    " = crear. Modo de Copilot para generar imágenes e ilustraciones a partir de una descripción.",
-  ],
-  work: [
-    "Work",
-    " = trabajo. Modo en el que Copilot usa los datos de tu organización: correos, archivos y reuniones.",
-  ],
-  web: [
-    "Web",
-    " = web. Modo en el que Copilot responde con información pública de internet.",
-  ],
-};
-
-export function glosificar(
-  texto: string,
-  glosAbierto: string | null | undefined,
-  onToggle: (id: string) => void,
-) {
-  const partes = String(texto).split(
-    /(\bprompts?\b|\bChat\b|\bPages\b|\bLoop\b|\bCreate\b|\bWork\b|\bWeb\b)/,
-  );
-  return partes.map((p, i) => {
-    let clave = p.toLowerCase();
-    if (clave === "prompts") clave = "prompt";
-    const def = DEFS[clave];
-    if (!def || i % 2 === 0) return p;
-    const id = clave + "-" + i;
-    return React.createElement(
-      "span",
-      {
-        className: "glos" + (glosAbierto === id ? " glos-abierto" : ""),
-        key: i,
-        tabIndex: 0,
-        onClick: (e: React.MouseEvent) => {
-          e.stopPropagation();
-          onToggle(id);
-        },
-      },
-      p,
-      React.createElement("i", { className: "glos-i" }, "i"),
-      React.createElement(
-        "span",
-        { className: "glos-tip" },
-        React.createElement("strong", null, def[0]),
-        def[1],
-      ),
-    );
-  });
-}

@@ -45,18 +45,6 @@ const VIDEOS_BASE = "https://plancopilot.blob.core.windows.net/videos/";
 
 export const COPILOT_CHAT_URL = "https://m365.cloud.microsoft/chat";
 
-export const FILTROS: { id: string; label: string }[] = [
-  { id: "todas", label: "Todas" },
-  { id: "rapido", label: "≤ 5 min" },
-  { id: "chat", label: "Chat y prompts" },
-  { id: "documentos", label: "Documentos" },
-  { id: "datos", label: "Datos" },
-  { id: "correo", label: "Correo" },
-  { id: "reuniones", label: "Reuniones" },
-  { id: "creatividad", label: "Creatividad" },
-  { id: "pendientes", label: "Pendientes" },
-];
-
 type PildoraInput = Omit<Pildora, "video"> & { video?: string };
 
 const P = (input: PildoraInput): Pildora => ({
@@ -66,6 +54,23 @@ const P = (input: PildoraInput): Pildora => ({
       ? input.video
       : VIDEOS_BASE + "pildora-" + String(input.id).padStart(2, "0") + ".mp4",
 });
+
+type LessonDraft = Omit<
+  PildoraInput,
+  "dur" | "nivel" | "grad" | "letra" | "video"
+> & {
+  nivel?: string;
+};
+
+const L = (input: LessonDraft): Pildora =>
+  P({
+    ...input,
+    dur: `${input.durMin} min`,
+    nivel: input.nivel || "Intermedio",
+    grad: ["#0078D4", "#5B2E91"],
+    letra: "",
+    video: "",
+  });
 
 export const plan: {
   grupos: {
@@ -81,37 +86,72 @@ export const plan: {
   grupos: [
     {
       id: "pasos",
-      nombre: "Primeros pasos",
+      nombre: "Licencia y uso responsable",
       color: "#F25022",
       pagina: "fundamentos",
-      meta: "2 píldoras · 10 min",
+      meta: "2 píldoras (10 min)",
     },
     {
       id: "chat",
-      nombre: "Trabaja con M365 Copilot Chat",
+      nombre: "Trabaja con Copilot Chat",
       color: "#7FBA00",
       pagina: "fundamentos",
-      meta: "3 píldoras · 14 min",
+      meta: "3 píldoras (14 min)",
     },
     {
       id: "crea",
-      nombre: "Personaliza y crea",
+      nombre: "Personaliza, crea y colabora",
       color: "#00A4EF",
       pagina: "fundamentos",
-      meta: "3 píldoras · 20 min",
+      meta: "4 píldoras (26 min)",
     },
     {
       id: "apps",
-      nombre: "M365 Copilot en las aplicaciones",
+      nombre: "Copilot en las aplicaciones",
       color: "#FFB900",
       pagina: "fundamentos",
-      meta: "5 píldoras · 26 min",
+      meta: "7 píldoras (40 min)",
+    },
+    {
+      id: "agentes-intro",
+      nombre: "Conoce los agentes",
+      color: "#5B2E91",
+      pagina: "agentes",
+      meta: "4 píldoras",
+    },
+    {
+      id: "agentes-crea",
+      nombre: "Crea y comparte agentes",
+      color: "#0078D4",
+      pagina: "agentes",
+      meta: "2 píldoras",
+    },
+    {
+      id: "cowork-inicio",
+      nombre: "Primeros pasos con Cowork",
+      color: "#0078D4",
+      pagina: "cowork",
+      meta: "2 píldoras",
+    },
+    {
+      id: "cowork-trabajo",
+      nombre: "De la petición al resultado",
+      color: "#107C41",
+      pagina: "cowork",
+      meta: "2 píldoras",
+    },
+    {
+      id: "cowork-control",
+      nombre: "Revisa, aprueba y automatiza",
+      color: "#C239B3",
+      pagina: "cowork",
+      meta: "2 píldoras",
     },
   ],
   pildoras: [
     P({
       id: 1,
-      titulo: "Interfaz y seguridad de Copilot",
+      titulo: "Qué incluye mi licencia y dónde aparece Copilot",
       dur: "5 min",
       durMin: 5,
       nivel: "Básico",
@@ -120,53 +160,51 @@ export const plan: {
       letra: "",
       tags: ["rapido", "chat"],
       objetivos: [
-        "Reconocer las zonas principales de la interfaz de M365 Copilot",
-        "Distinguir entre las experiencias Work y Web",
-        "Entender cómo se protegen los datos de tu organización",
+        "Distinguir Copilot Chat de las experiencias incluidas con la licencia Copilot",
+        "Reconocer los modos de trabajo y web cuando estén disponibles",
+        "Localizar Copilot en la web y en las aplicaciones de Microsoft 365",
       ],
       resumen: [
-        "Usa el selector Work para buscar en tus correos, reuniones y archivos de Microsoft 365; usa Web para consultas públicas.",
-        "Tus datos corporativos respetan tus permisos actuales y nunca se usan para entrenar los modelos base.",
-        "El icono de escudo verde arriba a la derecha confirma que tienes Protección de datos empresariales activa.",
+        "Copilot Chat puede estar disponible con una cuenta de trabajo sin que eso signifique que tienes asignada una licencia Copilot. Esa licencia añade experiencias de trabajo y capacidades en las aplicaciones, según el plan y la configuración de tu organización.",
+        "En Chat, Work usa contexto de trabajo al que ya tienes permiso; Web busca información pública. La disponibilidad y el nombre de los modos pueden variar.",
+        "Puedes encontrar Copilot en microsoft365.com o copilot.cloud.microsoft y, si tu organización lo habilita, en aplicaciones como Word, Excel, PowerPoint, Outlook y Teams.",
       ],
       prompts: [
-        "Preséntate: ¿qué puedes hacer por mí como asistente en mi trabajo diario?",
-        "¿Qué diferencia hay entre tus respuestas cuando uso Work y cuando uso Web?",
+        "¿Qué diferencias prácticas hay entre Copilot Chat y las experiencias incluidas con mi licencia Copilot? Separa lo que depende de mi licencia de lo que depende de la configuración de mi organización.",
+        "Ayúdame a localizar Copilot en las aplicaciones de Microsoft 365 que tengo disponibles y explica qué debo comprobar si no aparece.",
       ],
       reto: {
-        titulo: "Comprueba tu entorno seguro",
+        titulo: "Comprueba qué experiencia tienes",
         tiempo: "2 min",
         pasos: [
-          "Abre M365 Copilot Chat e identifica el interruptor Work / Web y el icono de protección empresarial.",
-          "Pega el primer prompt en modo Work y observa qué fuentes corporativas puede consultar.",
+          "Abre Copilot con tu cuenta de trabajo y revisa el selector de cuenta, las opciones Work/Web y las aplicaciones donde aparece.",
+          "Pregunta a soporte o al administrador qué licencia tienes asignada y compara la respuesta con lo que ves en pantalla.",
         ],
       },
       quiz: {
-        pregunta:
-          "¿Qué ocurre con los archivos y mensajes que compartes en M365 Copilot con tu cuenta de trabajo?",
+        pregunta: "¿Qué afirmación sobre Copilot Chat y la licencia es correcta?",
         opciones: [
-          "Se usan para entrenar el modelo público de IA",
-          "Permanecen protegidos dentro del tenant de tu empresa y respetan tus permisos",
-          "Cualquier compañero de la empresa puede leer tus conversaciones",
+          "Tener acceso a Copilot Chat demuestra que tengo todas las capacidades incluidas con la licencia Copilot",
+          "La licencia asignada y la configuración de la organización determinan qué experiencias y funciones tengo",
+          "Copilot funciona igual en todas las cuentas de trabajo",
         ],
         correcta: 1,
-        explicacion:
-          "M365 Copilot respeta los permisos de Microsoft 365 y tus chats ni archivos entrenan los modelos base.",
+        explicacion: "La disponibilidad depende de la licencia, la aplicación, la configuración del tenant y el despliegue de funciones.",
       },
       recursos: [
         {
-          titulo: "Protección de datos en Microsoft 365 Copilot",
-          url: "https://learn.microsoft.com/es-es/copilot/microsoft-365/microsoft-365-copilot-privacy",
+          titulo: "Información general de Copilot",
+          url: "https://learn.microsoft.com/es-es/copilot/microsoft-365/microsoft-365-copilot-overview",
         },
         {
-          titulo: "Centro de adopción de Copilot",
-          url: "https://adoption.microsoft.com/es-es/copilot/",
+          titulo: "Introducción a Copilot Chat",
+          url: "https://support.microsoft.com/es-es/microsoft-365-copilot/get-started-with-microsoft-365-copilot-chat",
         },
       ],
     }),
     P({
       id: 2,
-      titulo: "Puntos de acceso a Copilot",
+      titulo: "Datos, permisos y uso responsable",
       dur: "5 min",
       durMin: 5,
       nivel: "Básico",
@@ -175,53 +213,51 @@ export const plan: {
       letra: "",
       tags: ["rapido", "chat"],
       objetivos: [
-        "Localizar Copilot en el navegador, Teams, Edge y el móvil",
-        "Elegir el punto de acceso más cómodo según el momento",
-        "Fijar Copilot para tenerlo siempre a un clic",
+        "Entender que Copilot trabaja con la información que puedes consultar",
+        "Reconocer los riesgos de permisos demasiado amplios o datos sensibles",
+        "Aplicar criterios de privacidad y revisión humana",
       ],
       resumen: [
-        "En la web puedes entrar directo desde m365.cloud.microsoft/chat con tu cuenta corporativa.",
-        "En Microsoft Teams aparece en la barra lateral izquierda: fíjalo con clic derecho para tenerlo siempre arriba.",
-        "También tienes acceso desde la barra lateral de Edge y desde la app Microsoft 365 Copilot en móvil.",
+        "Copilot no concede acceso por sí mismo: usa contenido al que tu cuenta ya tiene permiso. Los documentos compartidos de forma demasiado amplia pueden aparecer en respuestas.",
+        "Sigue las políticas de tu organización para datos personales, confidenciales, regulados y de clientes. No pegues información en experiencias no aprobadas.",
+        "Comprueba permisos, destinatarios y contenido antes de compartir resultados. Una respuesta de Copilot no sustituye la revisión profesional ni la política interna.",
       ],
       prompts: [
-        "Resume las novedades de mis últimos correos y reuniones de hoy",
-        "Dame 3 ideas para aprovechar 10 minutos libres antes de mi próxima reunión",
+        "Resume esta información sin incluir datos personales. Señala qué debería validar antes de compartirla.",
+        "¿Qué permisos de Microsoft 365 podrían explicar que aparezca este documento en una búsqueda? Indica qué revisar con el propietario o administrador.",
       ],
       reto: {
-        titulo: "Fija Copilot en tu flujo diario",
+        titulo: "Revisa antes de compartir",
         tiempo: "2 min",
         pasos: [
-          "Fija Copilot en la barra lateral de Teams o añádelo a favoritos en tu navegador.",
-          "Lanza el primer prompt para resumir tu mañana.",
+          "Elige un archivo de práctica y confirma quién puede acceder a él en OneDrive o SharePoint.",
+          "Pide a Copilot que lo resuma y revisa que las citas y el resultado correspondan al archivo correcto.",
         ],
       },
       quiz: {
-        pregunta:
-          "¿Cuál es la ventaja de fijar Copilot en Teams o en la barra de Edge?",
+        pregunta: "¿Qué describe mejor cómo accede Copilot al contenido de trabajo?",
         opciones: [
-          "Desbloquea funciones de pago adicionales",
-          "Te permite consultarlo a un clic sin cambiar de ventana ni perder contexto",
-          "Es obligatorio para poder usar Copilot en Word y Excel",
+          "Puede leer cualquier archivo de la organización aunque no tengas permiso",
+          "Respeta los permisos de tu cuenta; los permisos amplios pueden exponer contenido a más personas",
+          "Solo consulta archivos que se hayan adjuntado manualmente al chat",
         ],
         correcta: 1,
-        explicacion:
-          "Tenerlo a un clic evita cambiar de ventana durante tu jornada.",
+        explicacion: "Copilot respeta permisos existentes; por eso es importante revisar y gobernar el acceso al contenido.",
       },
       recursos: [
         {
-          titulo: "Introducción a Microsoft 365 Copilot Chat",
-          url: "https://support.microsoft.com/es-es/microsoft-365-copilot/get-started-with-microsoft-365-copilot-chat",
+          titulo: "Protección de datos empresariales en Copilot",
+          url: "https://learn.microsoft.com/es-es/copilot/microsoft-365/enterprise-data-protection",
         },
         {
-          titulo: "Cómo funciona Copilot Chat en las apps de Microsoft 365",
-          url: "https://support.microsoft.com/es-es/microsoft-365-copilot/how-copilot-chat-works-in-microsoft-365-apps",
+          titulo: "Seguridad y gobernanza de Copilot",
+          url: "https://learn.microsoft.com/es-es/microsoft-365-copilot/copilot-controls/copilot-controls-security-governance",
         },
       ],
     }),
     P({
       id: 3,
-      titulo: "Archivos en Copilot Chat",
+      titulo: "Adjunta archivos e información de trabajo en Copilot",
       dur: "7 min",
       durMin: 7,
       nivel: "Básico",
@@ -233,11 +269,13 @@ export const plan: {
         "Adjuntar y referenciar archivos con “/” en tus prompts",
         "Resumir documentos largos",
         "Comparar dos documentos y extraer diferencias clave",
+        "Verificar citas, referencias y conclusiones antes de reutilizarlas",
       ],
       resumen: [
         "Escribe «/» en el cuadro de chat para buscar y enlazar archivos de tu OneDrive o SharePoint sin subir nada.",
         "También puedes adjuntar archivos locales desde el botón «+» para analizarlos al momento.",
-        "Pide salidas estructuradas (tablas, listas de fechas y responsables) y compara dos versiones en una sola petición.",
+        "Pide salidas estructuradas y compara versiones. Después abre la fuente: comprueba citas, cifras, contexto y conclusiones, y pregunta qué información falta.",
+        "Si la respuesta no incluye referencias verificables o el archivo no aparece en el contexto, no des por hecho que Copilot lo ha consultado.",
       ],
       prompts: [
         "Resume /[nombre del archivo] en 5 puntos clave para alguien que no lo ha leído",
@@ -254,15 +292,14 @@ export const plan: {
       },
       quiz: {
         pregunta:
-          "¿Qué atajo te permite referenciar directamente un archivo de OneDrive o SharePoint dentro de tu prompt?",
+          "¿Qué debes hacer antes de reutilizar una conclusión de un archivo adjunto?",
         opciones: [
-          "Escribir el símbolo «/» seguido del nombre del archivo",
-          "Escribir «#archivo» al final del mensaje",
-          "Copiar y pegar todo el documento en el chat",
+          "Comprobar la respuesta contra el archivo y validar citas, cifras y contexto",
+          "Asumir que la respuesta es correcta si está escrita con seguridad",
+          "Compartir la respuesta sin revisar porque Copilot ya leyó el archivo",
         ],
         correcta: 0,
-        explicacion:
-          "Con «/» puedes citar documentos, personas o reuniones de tu entorno Microsoft 365.",
+        explicacion: "Una respuesta bien redactada también puede ser incompleta o incorrecta; contrástala con la fuente.",
       },
       recursos: [
         {
@@ -273,7 +310,7 @@ export const plan: {
     }),
     P({
       id: 4,
-      titulo: "Crear contenido desde Copilot Chat",
+      titulo: "Cómo obtener buenos resultados",
       dur: "4 min",
       durMin: 4,
       nivel: "Básico",
@@ -282,39 +319,39 @@ export const plan: {
       letra: "",
       tags: ["rapido", "chat", "documentos", "correo"],
       objetivos: [
-        "Redactar borradores de correos, propuestas y comunicados",
-        "Pedir tablas y listas estructuradas listas para pegar",
-        "Iterar sobre un borrador: tono, longitud y formato",
+        "Definir objetivo, contexto, fuentes y formato en una petición",
+        "Añadir restricciones y criterios de éxito",
+        "Mejorar el resultado con preguntas de seguimiento",
       ],
       resumen: [
-        "Un buen prompt incluye cuatro piezas: objetivo, contexto, fuente y expectativa (tono y formato).",
-        "No busques la perfección al primer intento: trata el primer resultado como borrador y pídele ajustes.",
-        "Pide tablas comparativas, listas con viñetas o versiones cortas listas para copiar a correo o Teams.",
+        "Explica qué necesitas, para quién, con qué contexto y a partir de qué fuente. Añade el formato y los límites que debe respetar.",
+        "Divide las tareas complejas en pasos y pide a Copilot que señale supuestos, lagunas o datos que necesita.",
+        "Evalúa el resultado con criterios concretos y refínalo en el mismo hilo. Verifica los datos antes de usarlo.",
       ],
       prompts: [
-        "Redacta un correo cercano para presentar nuestro nuevo servicio a un cliente",
-        "Crea una tabla comparativa con ventajas e inconvenientes de estas 3 opciones: […]",
-        "Reescribe este texto en un tono más formal y redúcelo a la mitad",
+        "Objetivo: [resultado]. Contexto: [audiencia y situación]. Usa [fuente]. Devuelve [formato], con tono [tono] y máximo [extensión]. Si falta información, pregúntame antes.",
+        "Compara estas opciones según [criterios]. Separa hechos de supuestos, cita la fuente de cada dato y termina con las preguntas pendientes.",
+        "Revisa tu respuesta con estos criterios: [criterios]. Corrige lo que no cumpla y explica qué información no has podido confirmar.",
       ],
       reto: {
-        titulo: "Itera un correo en dos pasos",
+        titulo: "Mejora un prompt con criterios",
         tiempo: "2 min",
         pasos: [
-          "Copia el primer prompt y adapta el servicio a algo real de tu equipo.",
-          "Sobre la respuesta, pídele: «Hazlo un 40% más breve y añade 3 viñetas con beneficios clave».",
+          "Elige una tarea habitual y redacta una petición con objetivo, contexto, fuente y formato.",
+          "Después de leer la respuesta, indica dos criterios de calidad y pide una revisión con esos criterios.",
         ],
       },
       quiz: {
         pregunta:
-          "Si la primera respuesta de Copilot es demasiado larga o genérica, ¿qué conviene hacer?",
+          "¿Qué combinación suele producir una petición más útil y verificable?",
         opciones: [
-          "Cerrar el chat y escribirlo desde cero manualmente",
-          "Iterar en la misma conversación afinando tono, público y formato",
-          "Repetir exactamente el mismo prompt varias veces",
+          "Objetivo, contexto, fuente y formato, más una revisión del resultado",
+          "Una instrucción vaga y repetirla hasta que la respuesta cambie",
+          "Pedir una respuesta larga sin explicar para quién es",
         ],
         correcta: 1,
         explicacion:
-          "Copilot mantiene el contexto del hilo: refinar en 1–2 turnos ahorra mucho más tiempo que empezar de nuevo.",
+          "Un prompt útil define qué se busca, aporta el contexto y la fuente, especifica el resultado y permite revisar el borrador.",
       },
       recursos: [
         {
@@ -380,7 +417,7 @@ export const plan: {
     }),
     P({
       id: 6,
-      titulo: "Memorias e instrucciones personalizadas",
+      titulo: "Personaliza Copilot",
       dur: "7 min",
       durMin: 7,
       nivel: "Intermedio",
@@ -424,18 +461,18 @@ export const plan: {
       },
       recursos: [
         {
-          titulo: "Personalizar lo que recuerda Microsoft Copilot",
+          titulo: "Personalizar lo que recuerda Copilot",
           url: "https://support.microsoft.com/es-es/microsoft-365-copilot/personalize-what-microsoft-365-copilot-remembers",
         },
         {
-          titulo: "Administrar la memoria en Microsoft Copilot",
+          titulo: "Administrar la memoria de Copilot",
           url: "https://support.microsoft.com/es-es/microsoft-365-copilot/manage-copilot-memory-in-microsoft-365-copilot",
         },
       ],
     }),
     P({
       id: 7,
-      titulo: "Modo Create en Copilot",
+      titulo: "Crea contenido visual con Copilot",
       dur: "8 min",
       durMin: 8,
       nivel: "Intermedio",
@@ -444,12 +481,12 @@ export const plan: {
       letra: "",
       tags: ["creatividad"],
       objetivos: [
-        "Descubrir el modo Create y cuándo usarlo",
+        "Encontrar el modo Create y elegir un uso apropiado",
         "Generar imágenes e ilustraciones para tus materiales",
         "Refinar los resultados con indicaciones de estilo",
       ],
       resumen: [
-        "Desde el menú Crear (Create) puedes generar imágenes, banners e infografías sin salir de Microsoft 365.",
+        "En el modo Create puedes generar y editar recursos visuales; las opciones disponibles dependen de la experiencia habilitada en tu cuenta.",
         "Especifica estilo visual, paleta de colores y formato (cuadrado, panorámico o vertical) para obtener el formato que necesitas.",
         "Itera sobre la imagen generada indicando qué cambiar o dejar con espacio libre para un titular.",
       ],
@@ -461,7 +498,7 @@ export const plan: {
         titulo: "Diseña una cabecera para tu equipo",
         tiempo: "3 min",
         pasos: [
-          "Abre la sección Crear en M365 Copilot y elige formato panorámico (1536×1024).",
+          "Abre la sección Crear en Copilot y elige formato panorámico (1536×1024).",
           "Pega el segundo prompt añadiendo «con espacio limpio a la izquierda para un titular».",
         ],
       },
@@ -479,7 +516,7 @@ export const plan: {
       },
       recursos: [
         {
-          titulo: "Crear imágenes con IA en Microsoft 365 Copilot",
+          titulo: "Crear imágenes con IA en Copilot",
           url: "https://support.microsoft.com/es-es/microsoft-365-copilot/create-ai-generated-images-with-the-microsoft-365-copilot-app",
         },
         {
@@ -490,7 +527,7 @@ export const plan: {
     }),
     P({
       id: 8,
-      titulo: "Colaborar con Pages y Loop",
+      titulo: "Colabora con Copilot: Pages y Loop",
       dur: "5 min",
       durMin: 5,
       nivel: "Intermedio",
@@ -534,7 +571,7 @@ export const plan: {
       },
       recursos: [
         {
-          titulo: "Introducción a Páginas de Microsoft Copilot",
+          titulo: "Introducción a Copilot Pages",
           url: "https://support.microsoft.com/es-es/microsoft-365-copilot/get-started-with-microsoft-365-copilot-pages",
         },
         {
@@ -753,7 +790,7 @@ export const plan: {
     }),
     P({
       id: 13,
-      titulo: "Copilot en Teams",
+      titulo: "Teams: reuniones, chats y canales",
       dur: "6 min",
       durMin: 6,
       nivel: "Básico",
@@ -804,6 +841,694 @@ export const plan: {
         },
       ],
     }),
+    L({
+      id: 14,
+      titulo: "Trabaja con contexto: Notebooks",
+      durMin: 6,
+      nivel: "Intermedio",
+      grupo: "crea",
+      tags: ["chat", "documentos"],
+      objetivos: [
+        "Crear un Notebook para trabajar sobre un conjunto acotado de fuentes",
+        "Añadir y organizar contenido de referencia",
+        "Distinguir las respuestas basadas en esas fuentes de una búsqueda más amplia",
+      ],
+      resumen: [
+        "Copilot Notebooks reúne referencias seleccionadas para que puedas preguntar, resumir y crear contenido con ese contexto. Microsoft está desplegando el nombre Copilot Workspaces en algunas experiencias.",
+        "Añade solo fuentes pertinentes y autorizadas; comprueba que las versiones estén actualizadas y que tienes permiso para compartirlas.",
+        "El Notebook responde a partir de las referencias incluidas; no asumas que también consulta todo tu correo, Teams o OneDrive. Revisa las citas y contrasta conclusiones con el documento original.",
+      ],
+      prompts: [
+        "Usa solo las fuentes de este Notebook. Resume las decisiones, cita el documento y la sección que respalda cada punto, y marca lo que no encuentres.",
+        "Compara estas fuentes y separa los acuerdos comunes de las diferencias y preguntas abiertas.",
+      ],
+      reto: {
+        titulo: "Prepara un Notebook de proyecto",
+        tiempo: "3 min",
+        pasos: [
+          "Crea un Notebook si está disponible y añade dos documentos de práctica relacionados.",
+          "Pide una comparación con citas; abre las referencias y comprueba que cada afirmación esté respaldada.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué aporta un Notebook frente a una petición sin fuentes seleccionadas?",
+        opciones: [
+          "Un conjunto de referencias que puedes reunir para trabajar con contexto delimitado",
+          "La garantía de que toda conclusión será correcta",
+          "Acceso automático a cualquier archivo de tu organización",
+        ],
+        correcta: 0,
+        explicacion: "El Notebook ayuda a centrar el trabajo en fuentes seleccionadas, pero debes comprobar citas y conclusiones.",
+      },
+      recursos: [
+        {
+          titulo: "Introducción a Copilot Notebooks",
+          url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-with-microsoft-365-copilot-notebooks",
+        },
+      ],
+    }),
+    L({
+      id: 15,
+      titulo: "Crea formularios y analiza respuestas con Forms",
+      durMin: 6,
+      grupo: "apps",
+      tags: ["datos", "documentos"],
+      objetivos: [
+        "Generar un primer borrador de formulario o cuestionario",
+        "Revisar preguntas, opciones y lenguaje antes de publicarlo",
+        "Analizar respuestas sin confundir patrones con causalidad",
+      ],
+      resumen: [
+        "Usa Copilot en Forms, si aparece en tu cuenta, para partir de un objetivo y proponer preguntas y opciones de respuesta.",
+        "Ajusta el formulario a la audiencia: evita preguntas ambiguas, sesgadas o que soliciten datos innecesarios.",
+        "Al analizar resultados, revisa el tamaño y composición de la muestra. Valida los datos originales y no presentes una correlación como causa.",
+      ],
+      prompts: [
+        "Crea un borrador de encuesta de 6 preguntas para evaluar [tema]. Incluye una pregunta abierta, opciones neutrales y una breve introducción.",
+        "Resume estas respuestas por temas. Indica el número de respuestas, cita ejemplos anonimizados y separa observaciones de recomendaciones.",
+      ],
+      reto: {
+        titulo: "Diseña una encuesta breve",
+        tiempo: "3 min",
+        pasos: [
+          "Pide un borrador para recoger feedback de una sesión y comprueba que ninguna pregunta sugiera la respuesta.",
+          "Revisa cada opción, elimina datos personales innecesarios y prueba el formulario antes de compartirlo.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué revisión es importante antes de publicar un formulario creado con Copilot?",
+        opciones: [
+          "Comprobar que las preguntas sean claras, neutrales y adecuadas para la audiencia",
+          "Publicarlo sin cambios para evitar sesgos humanos",
+          "Solicitar siempre el nombre y correo de cada participante",
+        ],
+        correcta: 0,
+        explicacion: "La persona responsable debe revisar el lenguaje, la privacidad y la necesidad de cada dato solicitado.",
+      },
+      recursos: [
+        {
+          titulo: "Crear un formulario con Copilot en Microsoft Forms",
+          url: "https://support.microsoft.com/en-us/forms/welcome-to-copilot-in-forms",
+        },
+      ],
+    }),
+    L({
+      id: 16,
+      titulo: "Caso integrador: de la reunión a la presentación",
+      durMin: 8,
+      grupo: "apps",
+      tags: ["reuniones", "documentos", "correo", "datos"],
+      objetivos: [
+        "Transformar notas y documentos en un resumen con fuentes",
+        "Convertir acuerdos en acciones y preparar un correo de seguimiento",
+        "Crear una presentación breve y validar el resultado completo",
+      ],
+      resumen: [
+        "Empieza con una transcripción o notas autorizadas y los documentos que sirven de referencia.",
+        "Pide por separado el resumen, las decisiones, las tareas con responsable y un borrador de seguimiento. Corrige nombres, fechas y compromisos.",
+        "Usa el resumen validado como base para una presentación. Revisa cada diapositiva y confirma que no se hayan añadido datos o acuerdos inexistentes.",
+      ],
+      prompts: [
+        "A partir de estas notas y documentos, prepara un resumen con citas, decisiones confirmadas, dudas abiertas y acciones con responsable y fecha. No inventes datos que falten.",
+        "Redacta un correo de seguimiento basado solo en las decisiones confirmadas. Deja como borrador y señala los campos que debo completar.",
+        "Propón una presentación de 5 diapositivas a partir de este resumen validado. Indica la fuente de cada cifra y no añadas conclusiones nuevas.",
+      ],
+      reto: {
+        titulo: "Completa un flujo de trabajo de principio a fin",
+        tiempo: "5 min",
+        pasos: [
+          "Usa las notas y el informe de práctica para generar acuerdos, acciones y preguntas pendientes.",
+          "Revisa la tabla contra las fuentes, redacta un correo como borrador y crea un esquema de presentación.",
+          "Antes de compartir, valida nombres, fechas, cifras y destinatarios.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿En qué momento se debe revisar el contenido generado para el caso integrador?",
+        opciones: [
+          "Solo al final, después de enviar el correo y la presentación",
+          "En cada paso antes de reutilizarlo como fuente para la siguiente tarea",
+          "No es necesario si Copilot cita algún documento",
+        ],
+        correcta: 1,
+        explicacion: "Cada salida puede trasladar errores a la siguiente; revisa fuentes y decisiones antes de reutilizarla.",
+      },
+      recursos: [
+        {
+          titulo: "Copilot en Teams",
+          url: "https://support.microsoft.com/es-es/copilot-teams",
+        },
+        {
+          titulo: "Copilot en PowerPoint",
+          url: "https://support.microsoft.com/es-es/copilot-powerpoint",
+        },
+      ],
+    }),
+    L({
+      id: 17,
+      titulo: "Qué son los agentes de Copilot",
+      durMin: 6,
+      nivel: "Básico",
+      grupo: "agentes-intro",
+      tags: ["chat", "documentos"],
+      objetivos: [
+        "Distinguir un agente de un chat general de Copilot",
+        "Reconocer instrucciones, conocimiento y capacidades de un agente",
+        "Encontrar agentes de Microsoft y de la organización",
+      ],
+      resumen: [
+        "Un agente configura Copilot para un propósito: puede incluir instrucciones, fuentes de conocimiento y acciones o herramientas.",
+        "Los agentes propios (first-party) de Microsoft, los creados por tu organización y los que puedes crear no siempre están disponibles con la misma licencia o permisos.",
+        "Explora la tienda o catálogo de agentes de tu experiencia y revisa quién lo creó, qué fuentes usa, qué permisos solicita y qué puede hacer antes de confiarle una tarea.",
+      ],
+      prompts: [
+        "Explica tu propósito, las fuentes que usas, tus límites y qué información no puedes consultar.",
+        "Resume este documento de referencia e indica si la respuesta procede de una fuente conectada o de conocimiento general.",
+      ],
+      reto: {
+        titulo: "Inspecciona un agente antes de usarlo",
+        tiempo: "2 min",
+        pasos: [
+          "Abre la tienda o catálogo de agentes disponible en tu cuenta y localiza un agente aprobado.",
+          "Revisa su descripción, editor, fuentes, permisos y ejemplos; después pruébalo con una pregunta de bajo riesgo.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué conviene comprobar antes de usar un agente?",
+        opciones: [
+          "Solo su nombre y su icono",
+          "Su propósito, editor, fuentes, permisos y límites",
+          "Que tenga el mayor número de funciones posible",
+        ],
+        correcta: 1,
+        explicacion: "Conocer la configuración y el origen del agente ayuda a decidir qué tareas y datos son adecuados.",
+      },
+      recursos: [
+        {
+          titulo: "Información general sobre agentes de Copilot",
+          url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-with-agents-in-the-microsoft-365-copilot-app",
+        },
+      ],
+    }),
+    L({
+      id: 18,
+      titulo: "Agente Prompt Coach",
+      durMin: 5,
+      grupo: "agentes-intro",
+      tags: ["chat"],
+      objetivos: [
+        "Usar Prompt Coach para estructurar una petición",
+        "Convertir una tarea ambigua en un prompt comprobable",
+        "Revisar y adaptar la propuesta antes de enviarla",
+      ],
+      resumen: [
+        "Prompt Coach puede ayudarte a aclarar objetivo, contexto, fuentes y formato; la experiencia concreta depende del agente habilitado por tu organización.",
+        "Aporta una tarea real sin incluir información confidencial innecesaria y responde a las preguntas de aclaración.",
+        "El prompt sugerido es un borrador: valida que las fuentes y restricciones sean correctas antes de usarlo.",
+      ],
+      prompts: [
+        "Ayúdame a convertir esta tarea en un prompt claro: [tarea]. Pregúntame por la audiencia, el contexto, las fuentes y el formato que falten.",
+        "Revisa este prompt y señala supuestos, información sensible y criterios que debería añadir: [prompt].",
+      ],
+      reto: {
+        titulo: "Mejora una petición de trabajo",
+        tiempo: "2 min",
+        pasos: [
+          "Describe una tarea de bajo riesgo con una frase vaga y pide al agente que haga preguntas.",
+          "Revisa el prompt resultante y completa solo con contexto y fuentes que estés autorizado a compartir.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué debes hacer con un prompt sugerido por Prompt Coach?",
+        opciones: [
+          "Usarlo sin leerlo, porque el agente ya conoce tu trabajo",
+          "Revisar el contexto, las fuentes y la información sensible antes de enviarlo",
+          "Añadir todos los datos internos disponibles para que sea más detallado",
+        ],
+        correcta: 1,
+        explicacion: "El agente propone una estructura; tú sigues siendo responsable de validar el contenido y los datos.",
+      },
+      recursos: [
+        {
+          titulo: "Biblioteca de prompts de Microsoft",
+          url: "https://adoption.microsoft.com/es-es/copilot/prompt-library/",
+        },
+      ],
+    }),
+    L({
+      id: 19,
+      titulo: "Agente Researcher",
+      durMin: 7,
+      grupo: "agentes-intro",
+      tags: ["chat", "documentos"],
+      objetivos: [
+        "Definir una pregunta de investigación y sus límites",
+        "Revisar fuentes, citas y diferencias entre evidencias",
+        "Separar hechos, inferencias y cuestiones pendientes",
+      ],
+      resumen: [
+        "Researcher está pensado para tareas de investigación en varios pasos y puede sintetizar información de distintas fuentes disponibles.",
+        "Delimita el periodo, la audiencia y las fuentes permitidas. Pide referencias para las afirmaciones importantes.",
+        "Abre las fuentes y comprueba fecha, autoridad y contexto. Una síntesis no sustituye la lectura de la evidencia ni el criterio experto.",
+      ],
+      prompts: [
+        "Investiga [pregunta] para [audiencia]. Prioriza [fuentes], limita el periodo a [fechas] y presenta hallazgos con citas, discrepancias y lagunas.",
+        "De este informe, separa hechos respaldados por fuentes, inferencias y preguntas que no se puedan responder con la evidencia disponible.",
+      ],
+      reto: {
+        titulo: "Contrasta dos fuentes",
+        tiempo: "3 min",
+        pasos: [
+          "Pide una comparación de dos fuentes públicas o documentos de práctica sobre el mismo tema.",
+          "Abre las citas, comprueba que apoyan la afirmación y registra cualquier discrepancia.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué hace que una investigación asistida por Researcher sea verificable?",
+        opciones: [
+          "Una conclusión breve sin referencias",
+          "Fuentes citadas que se abren y respaldan las afirmaciones, junto con límites explícitos",
+          "El número de párrafos del informe",
+        ],
+        correcta: 1,
+        explicacion: "Las citas deben ser pertinentes y respaldar realmente las conclusiones; revisa también límites y discrepancias.",
+      },
+      recursos: [
+        {
+          titulo: "Researcher y Analyst en Copilot",
+          url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-with-researcher-in-microsoft-365-copilot",
+        },
+      ],
+    }),
+    L({
+      id: 20,
+      titulo: "Agente Analyst",
+      durMin: 7,
+      grupo: "agentes-intro",
+      tags: ["datos"],
+      objetivos: [
+        "Preparar datos tabulares para su análisis",
+        "Pedir cálculos y conclusiones con pasos reproducibles",
+        "Validar resultados y límites del análisis",
+      ],
+      resumen: [
+        "Analyst puede explorar datos, ejecutar análisis y explicar resultados; el acceso y las capacidades varían según la experiencia disponible.",
+        "Describe las columnas, unidades, periodo y pregunta de negocio. Aclara cómo tratar valores ausentes y duplicados.",
+        "Comprueba filtros, cálculos, denominadores y tamaño de muestra. Pide el método o código utilizado cuando sea posible y contrástalo con los datos originales.",
+      ],
+      prompts: [
+        "Analiza este conjunto para responder [pregunta]. Explica limpieza, supuestos, método y fórmulas; señala datos ausentes y no infieras causalidad.",
+        "Comprueba este resultado con un cálculo alternativo y enumera los límites de los datos: [resultado y contexto].",
+      ],
+      reto: {
+        titulo: "Valida una conclusión de datos",
+        tiempo: "3 min",
+        pasos: [
+          "Usa una tabla de práctica con encabezados y unidades claros y pide una tendencia por periodo.",
+          "Comprueba manualmente una fila y la fórmula; revisa que el resumen no oculte valores ausentes ni grupos pequeños.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué paso ayuda a evitar una conclusión engañosa en un análisis de Analyst?",
+        opciones: [
+          "Validar cálculo, filtros, unidades y calidad de los datos",
+          "Aceptar el primer gráfico porque parece razonable",
+          "Interpretar cualquier correlación como causalidad",
+        ],
+        correcta: 0,
+        explicacion: "La revisión de los datos y del método permite detectar errores antes de tomar decisiones.",
+      },
+      recursos: [
+        {
+          titulo: "Introducción a Analyst",
+          url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-with-analyst-in-microsoft-365-copilot",
+        },
+      ],
+    }),
+    L({
+      id: 21,
+      titulo: "Crea tu propio agente de Copilot",
+      durMin: 8,
+      grupo: "agentes-crea",
+      tags: ["chat", "documentos"],
+      objetivos: [
+        "Definir un caso de uso acotado para un agente",
+        "Escribir instrucciones y conectar conocimiento autorizado",
+        "Probar respuestas, límites y permisos antes de publicarlo",
+      ],
+      resumen: [
+        "Empieza por una tarea repetible y un público concreto; no intentes que un solo agente resuelva cualquier problema.",
+        "Especifica propósito, tono, fuentes permitidas, formato y cuándo debe reconocer que no sabe. Añade solo conocimiento autorizado y actualizado.",
+        "Prueba preguntas habituales, ambiguas y fuera de alcance. La creación, publicación y conexión de datos pueden requerir licencia, permisos o aprobación del administrador.",
+      ],
+      prompts: [
+        "Ayúdame a diseñar un agente para [tarea y audiencia]. Propón instrucciones, fuentes aprobadas, límites, preguntas de prueba y criterios de aceptación.",
+        "Revisa estas instrucciones buscando ambigüedades, datos que el agente no debería revelar y casos en los que deba pedir aclaración: [instrucciones].",
+      ],
+      reto: {
+        titulo: "Diseña un agente de preguntas frecuentes",
+        tiempo: "4 min",
+        pasos: [
+          "Elige un proceso sencillo y una fuente de conocimiento aprobada que ya esté disponible para tu equipo.",
+          "Redacta objetivo, fuentes, límites y tres pruebas; no publiques ni conectes datos reales sin autorización.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué conviene hacer antes de compartir un agente nuevo?",
+        opciones: [
+          "Probarlo con casos habituales y fuera de alcance, y revisar fuentes y permisos",
+          "Conectarlo a todo el SharePoint de la organización",
+          "Compartirlo primero y añadir límites cuando surjan problemas",
+        ],
+        correcta: 0,
+        explicacion: "Las pruebas, fuentes acotadas y permisos adecuados reducen errores y exposición de información.",
+      },
+      recursos: [
+        {
+          titulo: "Crear agentes en Copilot",
+          url: "https://support.microsoft.com/en-us/microsoft-365-copilot/get-started-with-agents-in-the-microsoft-365-copilot-app",
+        },
+      ],
+    }),
+    L({
+      id: 22,
+      titulo: "Comparte tus agentes",
+      durMin: 5,
+      grupo: "agentes-crea",
+      tags: ["chat"],
+      objetivos: [
+        "Elegir el público y el canal de distribución adecuados",
+        "Entender que compartir un agente no sustituye los permisos de sus fuentes",
+        "Mantener el agente con responsables y revisiones",
+      ],
+      resumen: [
+        "Comparte el agente solo con las personas que necesitan usarlo y sigue el proceso de aprobación de tu organización.",
+        "Los usuarios normalmente necesitan permisos propios para acceder a las fuentes; no compartas credenciales ni uses el agente para eludir controles.",
+        "Documenta quién mantiene las instrucciones y el conocimiento, cómo informar de errores y cuándo retirar o actualizar el agente.",
+      ],
+      prompts: [
+        "Prepara una ficha para compartir este agente: propósito, audiencia, fuentes, límites, propietario y cómo reportar un problema.",
+        "Crea una lista de comprobación para revisar este agente antes de cada actualización: [descripción].",
+      ],
+      reto: {
+        titulo: "Prepara una ficha de publicación",
+        tiempo: "2 min",
+        pasos: [
+          "Escribe quién debería usar el agente, para qué tareas y qué fuentes consulta.",
+          "Añade propietario, límites y canal de soporte; confirma con el administrador el método de publicación.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué afirmación sobre compartir un agente es correcta?",
+        opciones: [
+          "Quien lo recibe hereda automáticamente el acceso del creador a todos los datos",
+          "Compartir el agente no reemplaza los permisos de cada usuario sobre sus fuentes",
+          "Un agente publicado ya no necesita mantenimiento",
+        ],
+        correcta: 1,
+        explicacion: "El acceso al contenido sigue sujeto a los permisos del usuario y a las políticas de la organización.",
+      },
+      recursos: [
+        {
+          titulo: "Administrar agentes de Copilot",
+          url: "https://learn.microsoft.com/es-es/microsoft-365-copilot/agent-essentials/m365-agents-admin-guide",
+        },
+      ],
+    }),
+    L({
+      id: 23,
+      titulo: "Qué es Cowork y cómo empezar",
+      durMin: 5,
+      nivel: "Básico",
+      grupo: "cowork-inicio",
+      tags: ["chat", "documentos"],
+      objetivos: [
+        "Distinguir Cowork de una conversación de chat",
+        "Reconocer los requisitos de acceso y disponibilidad",
+        "Localizar tareas recientes y opciones de configuración",
+      ],
+      resumen: [
+        "Cowork está diseñado para ejecutar tareas de varios pasos en Microsoft 365: puede investigar, trabajar con archivos y preparar comunicaciones o reuniones.",
+        "El acceso depende de la licencia Copilot, la habilitación de Cowork y la configuración de facturación y tenant. Las opciones pueden variar por organización y región.",
+        "En la experiencia disponible, localiza Cowork desde el selector junto a Chat; revisa también tareas recientes, personalización y automatizaciones.",
+      ],
+      prompts: [
+        "Explícame qué pasos puedes realizar en mi entorno de Cowork, qué acciones requieren aprobación y qué límites o permisos aplican.",
+        "Ayúdame a preparar una tarea de bajo riesgo y muestra el resultado como borrador para que pueda revisarlo.",
+      ],
+      reto: {
+        titulo: "Comprueba si Cowork está habilitado",
+        tiempo: "2 min",
+        pasos: [
+          "Abre Copilot con tu cuenta de trabajo y busca Cowork en el selector de experiencia.",
+          "Si no aparece, confirma con soporte o administración la licencia, habilitación y configuración de tu organización.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué conviene hacer si no ves Cowork en tu cuenta?",
+        opciones: [
+          "Asumir que la función está averiada y cargar datos en una cuenta personal",
+          "Comprobar licencia y disponibilidad con el administrador de la organización",
+          "Compartir la contraseña de un compañero que sí lo tenga",
+        ],
+        correcta: 1,
+        explicacion: "La disponibilidad depende de los requisitos de licencia, habilitación y configuración del entorno.",
+      },
+      recursos: [
+        {
+          titulo: "Información general de Copilot Cowork",
+          url: "https://learn.microsoft.com/en-us/copilot/cowork/",
+        },
+        {
+          titulo: "Introducción a Copilot Cowork",
+          url: "https://learn.microsoft.com/en-us/copilot/cowork/get-started",
+        },
+      ],
+    }),
+    L({
+      id: 24,
+      titulo: "Define una tarea clara y aporta contexto",
+      durMin: 6,
+      grupo: "cowork-inicio",
+      tags: ["chat", "documentos"],
+      objetivos: [
+        "Explicar el resultado, audiencia, alcance y plazo de una tarea",
+        "Adjuntar o seleccionar contexto relevante con permisos adecuados",
+        "Pedir aclaraciones cuando falte información",
+      ],
+      resumen: [
+        "Describe el resultado que necesitas, para quién, con qué fecha y qué formato debe tener. Añade criterios para saber si está terminado.",
+        "Adjunta archivos o selecciona contexto de trabajo relevante; limita la petición a la información que Cowork necesita.",
+        "Incluye restricciones y pide que pregunte antes de continuar si faltan datos o hay decisiones ambiguas.",
+      ],
+      prompts: [
+        "Prepara [resultado] para [audiencia] antes de [fecha]. Usa [fuentes], incluye [secciones] y considera terminado cuando [criterios]. Si falta una decisión, pregúntame antes de actuar.",
+        "Revisa la tarea propuesta y dime qué contexto, permisos o decisiones necesitas antes de empezar.",
+      ],
+      reto: {
+        titulo: "Convierte una petición vaga en un encargo",
+        tiempo: "2 min",
+        pasos: [
+          "Escribe una petición amplia, como «prepárame para la reunión», y añade objetivo, audiencia, fuentes y formato.",
+          "Pide a Cowork que señale preguntas pendientes antes de empezar.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué elemento ayuda a Cowork a saber cuándo una tarea está terminada?",
+        opciones: [
+          "Un criterio de aceptación explícito",
+          "Una instrucción sin contexto",
+          "El nombre del modelo que debe usar",
+        ],
+        correcta: 0,
+        explicacion: "Los criterios de aceptación concretan el resultado esperado y facilitan su revisión.",
+      },
+      recursos: [
+        {
+          titulo: "Empezar una conversación en Cowork",
+          url: "https://learn.microsoft.com/en-us/copilot/cowork/get-started",
+        },
+      ],
+    }),
+    L({
+      id: 25,
+      titulo: "Crea y actualiza documentos con Cowork",
+      durMin: 7,
+      grupo: "cowork-trabajo",
+      tags: ["documentos", "datos"],
+      objetivos: [
+        "Pedir documentos, hojas de cálculo y presentaciones con un propósito claro",
+        "Trabajar desde archivos de OneDrive o SharePoint autorizados",
+        "Revisar fuentes, cálculos y formato antes de reutilizar el resultado",
+      ],
+      resumen: [
+        "Cowork puede crear documentos de Word, hojas de Excel, presentaciones y PDF, y trabajar con determinados archivos existentes.",
+        "Indica quién usará el archivo, qué fuentes debe utilizar, qué secciones o cálculos necesitas y si debe crear una copia o modificar un documento existente.",
+        "Abre el resultado y comprueba contenido, cifras, referencias y formato. Confirma la ubicación y el estado del archivo antes de compartirlo.",
+      ],
+      prompts: [
+        "Crea un borrador de [tipo de documento] para [audiencia] a partir de [archivos]. Incluye [secciones], cita las fuentes y guarda el resultado como archivo nuevo.",
+        "Actualiza [archivo] solo en las secciones [secciones]. Resume los cambios y espera mi revisión antes de compartirlo.",
+      ],
+      reto: {
+        titulo: "Genera un informe revisable",
+        tiempo: "3 min",
+        pasos: [
+          "Adjunta el informe de práctica y pide un resumen ejecutivo de una página con cifras citadas.",
+          "Abre el archivo creado, verifica las cifras contra el original y revisa que no haya información inventada.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué revisión es necesaria tras pedir a Cowork que cree un archivo?",
+        opciones: [
+          "Revisar fuentes, contenido, cifras y ubicación del archivo",
+          "Compartirlo de inmediato si el formato parece correcto",
+          "Asumir que Cowork modificó el archivo original y no creó una copia",
+        ],
+        correcta: 0,
+        explicacion: "Verificar el archivo y su ubicación evita reutilizar errores o compartir un borrador sin revisar.",
+      },
+      recursos: [
+        {
+          titulo: "Capacidades de Copilot Cowork",
+          url: "https://learn.microsoft.com/en-us/copilot/cowork/",
+        },
+      ],
+    }),
+    L({
+      id: 26,
+      titulo: "Prepara comunicaciones y reuniones",
+      durMin: 7,
+      grupo: "cowork-trabajo",
+      tags: ["correo", "reuniones"],
+      objetivos: [
+        "Preparar un resumen y un borrador de comunicación a partir de contexto autorizado",
+        "Proponer horarios y detalles de reuniones sin inventar disponibilidad",
+        "Revisar destinatarios, fechas y compromisos antes de enviar",
+      ],
+      resumen: [
+        "Cowork puede ayudar con correos, calendario y mensajes de Teams según las capacidades habilitadas en tu cuenta.",
+        "Pide borradores con destinatarios, propósito y tono explícitos. Aclara qué puede proponer y qué no debe enviar ni publicar.",
+        "Antes de cualquier acción externa, revisa destinatarios, contenido, fechas, zona horaria y compromisos; confirma el envío o publicación cuando se te solicite.",
+      ],
+      prompts: [
+        "Prepara un borrador de correo para [destinatarios] con el resumen de [fuentes]. No lo envíes. Señala cifras, fechas o decisiones que deba validar.",
+        "Busca opciones para una reunión sobre [tema] con [personas y disponibilidad]. Muéstrame título, asistentes, hora y zona horaria antes de crearla.",
+      ],
+      reto: {
+        titulo: "Prepara una reunión sin enviarla",
+        tiempo: "3 min",
+        pasos: [
+          "Pide un borrador de invitación con agenda y asistentes ficticios o de prueba.",
+          "Revisa la hora, zona horaria, lista de asistentes y texto; detente antes de confirmar la creación.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué debes comprobar antes de enviar un correo preparado por Cowork?",
+        opciones: [
+          "Destinatarios, contenido, fechas y compromisos",
+          "Solo la ortografía del asunto",
+          "Que se haya enviado automáticamente",
+        ],
+        correcta: 0,
+        explicacion: "Enviar o publicar afecta a otras personas; valida los detalles y confirma la acción.",
+      },
+      recursos: [
+        {
+          titulo: "Información general de Copilot Cowork",
+          url: "https://learn.microsoft.com/en-us/copilot/cowork/",
+        },
+      ],
+    }),
+    L({
+      id: 27,
+      titulo: "Revisa el plan y aprueba acciones",
+      durMin: 6,
+      grupo: "cowork-control",
+      tags: ["chat", "correo", "documentos"],
+      objetivos: [
+        "Seguir los pasos que Cowork propone o ejecuta",
+        "Distinguir borradores de acciones con efecto externo",
+        "Detener, corregir o rechazar acciones que no correspondan",
+      ],
+      resumen: [
+        "Observa el progreso y los archivos que usa Cowork; corrige el rumbo si el resultado se aparta de tu objetivo.",
+        "Antes de aprobar cambios, mensajes o reuniones, revisa exactamente qué se modificará, a quién afecta y si puede deshacerse.",
+        "La experiencia de aprobación puede variar según la acción, la política del tenant y el tipo de cuenta. No des por hecho que toda acción requerirá una confirmación idéntica.",
+      ],
+      prompts: [
+        "Antes de realizar cambios, enumera qué archivos, mensajes o reuniones se verán afectados y espera mi aprobación.",
+        "Detén esta tarea. Resume lo que ya se ha hecho, qué queda pendiente y qué acciones todavía no se han aplicado.",
+      ],
+      reto: {
+        titulo: "Evalúa una acción antes de aprobarla",
+        tiempo: "2 min",
+        pasos: [
+          "Pide a Cowork preparar un borrador de actualización o un mensaje, sin publicarlo.",
+          "Lee la vista previa y comprueba contenido, destinatarios y efecto; corrige o cancela si no coincide con lo esperado.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Qué es lo más importante al revisar una acción propuesta por Cowork?",
+        opciones: [
+          "Entender su efecto, alcance y destinatarios antes de confirmarla",
+          "Aprobarla para que la tarea avance más rápido",
+          "Revisarla solo después de que se haya aplicado",
+        ],
+        correcta: 0,
+        explicacion: "La revisión previa permite evitar cambios o comunicaciones no deseados.",
+      },
+      recursos: [
+        {
+          titulo: "Empezar a usar Copilot Cowork",
+          url: "https://learn.microsoft.com/en-us/copilot/cowork/get-started",
+        },
+      ],
+    }),
+    L({
+      id: 28,
+      titulo: "Automatiza tareas recurrentes con Cowork",
+      durMin: 7,
+      grupo: "cowork-control",
+      tags: ["chat", "correo", "reuniones"],
+      objetivos: [
+        "Identificar una tarea repetible y definir cuándo debe ejecutarse",
+        "Configurar instrucciones, alcance y límites de una automatización",
+        "Supervisar, pausar o eliminar una automatización",
+      ],
+      resumen: [
+        "Cowork puede ofrecer tareas programadas o automatizaciones basadas en eventos; las opciones dependen de la versión y configuración de la cuenta.",
+        "Empieza con una tarea de bajo riesgo, define frecuencia o desencadenante, fuentes permitidas y resultado esperado.",
+        "Revisa historial, destinatarios y acciones. Comprueba cómo editar, pausar o eliminar la automatización y no programes envíos o cambios sensibles sin controles aprobados.",
+      ],
+      prompts: [
+        "Cada [frecuencia], prepara un resumen de [fuentes] con [formato]. No envíes ni publiques nada; avísame para revisar el borrador.",
+        "Diseña una automatización para [evento] que solo proponga acciones. Define qué datos usa, qué no debe hacer y cómo puedo pausarla.",
+      ],
+      reto: {
+        titulo: "Diseña una rutina de bajo riesgo",
+        tiempo: "3 min",
+        pasos: [
+          "Elige una tarea repetitiva informativa, como preparar un resumen semanal, sin enviar mensajes ni modificar archivos.",
+          "Define desencadenante, fuentes y formato; localiza dónde revisar, pausar o eliminar la automatización antes de activarla.",
+        ],
+      },
+      quiz: {
+        pregunta: "¿Cómo conviene empezar con una automatización de Cowork?",
+        opciones: [
+          "Con una tarea de bajo riesgo, un alcance claro y una forma de supervisarla y pausarla",
+          "Programando que envíe correos a toda la organización",
+          "Sin definir qué debe hacer cuando falte información",
+        ],
+        correcta: 0,
+        explicacion: "Un piloto acotado y supervisable permite validar la automatización antes de ampliar su alcance.",
+      },
+      recursos: [
+        {
+          titulo: "Introducción a Copilot Cowork",
+          url: "https://learn.microsoft.com/en-us/copilot/cowork/get-started",
+        },
+      ],
+    }),
   ],
   archivos: {
     3: [
@@ -851,3 +1576,12 @@ export const plan: {
     ],
   },
 };
+
+const ordenCurso = [
+  1, 2, 4, 3, 5, 6, 7, 8, 14, 9, 10, 12, 11, 13, 15, 16, 17, 18, 19, 20, 21,
+  22, 23, 24, 25, 26, 27, 28,
+];
+const posicion = new Map(ordenCurso.map((id, index) => [id, index]));
+plan.pildoras.sort(
+  (a, b) => (posicion.get(a.id) ?? 0) - (posicion.get(b.id) ?? 0),
+);

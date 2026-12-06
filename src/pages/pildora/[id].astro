@@ -4,18 +4,18 @@ import App from '../../components/App';
 import { plan } from '../../data/plan';
 
 export function getStaticPaths() {
-  return plan.pildoras.map((p) => ({
+  return plan.pildoras.map((p, index) => ({
     params: { id: String(p.id).padStart(2, '0') },
-    props: { pildora: p },
+    props: { pildora: p, numero: index + 1 },
   }));
 }
 
-const { pildora } = Astro.props;
+const { pildora, numero } = Astro.props;
 const slug = String(pildora.id).padStart(2, '0');
 ---
 <Layout
-  title={`${slug} · ${pildora.titulo} · Plan Formativo M365 Copilot`}
-  description={`${pildora.dur} · Nivel ${pildora.nivel}. ${pildora.objetivos[0]}.`}
+  title={`${String(numero).padStart(2, '0')} ${pildora.titulo} | Plan Formativo de Copilot`}
+  description={`${pildora.dur}, nivel ${pildora.nivel.toLowerCase()}. ${pildora.objetivos[0]}.`}
   pathname={`pildora/${slug}/`}
 >
   <App client:load initialVista="detalle" initialPildoraId={pildora.id} />

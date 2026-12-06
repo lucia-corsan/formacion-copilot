@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" fill="none">
+  <defs>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0078D4"/>
+      <stop offset="0.55" stop-color="#8661C5"/>
+      <stop offset="1" stop-color="#E8763A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="62" r="54" fill="#EFF6FC"/>
+  <rect x="34" y="24" width="132" height="84" rx="10" fill="#fff" stroke="#D2D0CE" stroke-width="2"/>
+  <path d="M34 34a10 10 0 0 1 10-10h112a10 10 0 0 1 10 10v4H34z" fill="#F3F2F1"/>
+  <circle cx="46" cy="31" r="2.5" fill="#D2D0CE"/>
+  <circle cx="55" cy="31" r="2.5" fill="#D2D0CE"/>
+  <circle cx="64" cy="31" r="2.5" fill="#D2D0CE"/>
+  <rect x="46" y="46" width="78" height="24" rx="12" fill="#0078D4"/>
+  <path d="M63 52q0 6-6 6 6 0 6 6 0-6 6-6-6 0-6-6z" fill="#fff"/>
+  <rect x="73" y="54" width="42" height="3.5" rx="1.75" fill="#fff" opacity=".9"/>
+  <rect x="73" y="60.5" width="28" height="3.5" rx="1.75" fill="#fff" opacity=".6"/>
+  <rect x="78" y="78" width="76" height="20" rx="10" fill="#E1DFDD"/>
+  <rect x="88" y="85" width="44" height="3.5" rx="1.75" fill="#A19F9D"/>
+  <path d="M174 14q0 9-9 9 9 0 9 9 0-9 9-9-9 0-9-9z" fill="url(#spark)"/>
+  <path d="M24 84q0 5-5 5 5 0 5 5 0-5 5-5-5 0-5-5z" fill="#50A0E6"/>
+</svg>
