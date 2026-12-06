@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import App from '../components/App';
+---
+<Layout
+  title="Mi certificado · Plan Formativo M365 Copilot"
+  description="Descarga o imprime tu certificado del Plan Formativo de Microsoft 365 Copilot."
+  pathname="certificado/"
+>
+  <App client:load initialVista="certificado" />
+</Layout>
