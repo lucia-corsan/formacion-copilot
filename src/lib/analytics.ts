@@ -24,6 +24,26 @@ export function track(event: string, props?: Record<string, unknown>) {
   posthog.capture(event, props);
 }
 
+export function identifyFeedbackAuthor(nombre?: string, contacto?: string) {
+  if (!ready) return;
+  const cleanName = nombre?.trim() || "";
+  const cleanContact = contacto?.trim() || "";
+  if (!cleanName && !cleanContact) return;
+
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanContact);
+  const isUniqueContact = isEmail || /linkedin\.com/i.test(cleanContact);
+  const distinctId = isUniqueContact
+    ? cleanContact.toLowerCase()
+    : posthog.get_distinct_id();
+
+  const personProps: Record<string, string> = {};
+  if (cleanName) personProps.name = cleanName;
+  if (cleanContact) personProps.contacto = cleanContact;
+  if (isEmail) personProps.email = cleanContact.toLowerCase();
+
+  posthog.identify(distinctId, personProps);
+}
+
 // Envío fiable al cerrar o ocultar la pestaña
 export function trackBeacon(event: string, props?: Record<string, unknown>) {
   if (!ready) return;

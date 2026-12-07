@@ -1,13 +1,20 @@
 import React from "react";
-import { plan, type Pildora } from "../data/plan";
-import { initAnalytics, track, trackPageview } from "../lib/analytics";
+import { plan, numeroEnTrack, type Pildora } from "../data/plan";
+import {
+  identifyFeedbackAuthor,
+  initAnalytics,
+  track,
+  trackPageview,
+} from "../lib/analytics";
 import { VideoTracker } from "../lib/videoTracking";
 import { BASE_PATH, PILDORA_APP_ICON, asset } from "./icons";
 import { PildoraDetail } from "./PildoraDetail";
+import { FeedbackComposer, type FeedbackSubmission } from "./FeedbackComposer";
 import {
   CelebracionModal,
   CertificadoView,
   EquipoView,
+  TrackCelebrationModal,
 } from "./SecondaryViews";
 
 type Props = {
@@ -27,8 +34,9 @@ type State = {
   finVideo: number | null;
   nombreCert: string;
   celebracionCerrada: boolean;
-  busqueda: string;
+  trackCelebracion: string | null;
   playbackRate: number;
+  menuAbierto: boolean;
 };
 
 const BASE_TITLE = "Plan Formativo de Copilot";
@@ -51,12 +59,12 @@ function pageTitle(vista: string, selId: number): string {
   if (vista === "detalle") {
     const p = plan.pildoras.find((x) => x.id === selId);
     if (p) {
-      const numero = String(plan.pildoras.indexOf(p) + 1).padStart(2, "0");
+      const numero = numeroEnTrack(p.id);
       return `${numero} ${p.titulo} | ${BASE_TITLE}`;
     }
   }
   const map: Record<string, string> = {
-    equipo: `El equipo | ${BASE_TITLE}`,
+    equipo: `Cómo contribuir | ${BASE_TITLE}`,
     certificado: `Mi certificado | ${BASE_TITLE}`,
     agentes: `Agentes | ${BASE_TITLE}`,
     cowork: `Cowork | ${BASE_TITLE}`,
@@ -111,8 +119,9 @@ export default class App extends React.Component<Props, State> {
       finVideo: null,
       nombreCert: "",
       celebracionCerrada: false,
-      busqueda: "",
+      trackCelebracion: null,
       playbackRate: 1,
+      menuAbierto: false,
     };
   }
 
@@ -270,7 +279,7 @@ export default class App extends React.Component<Props, State> {
   nav(vista: string) {
     this.flushVideo();
     track("section_viewed", { seccion: vista });
-    this.setState({ vista, finVideo: null });
+    this.setState({ vista, finVideo: null, menuAbierto: false });
     this.pushRoute(vista, this.state.selId);
     window.scrollTo(0, 0);
   }
@@ -293,6 +302,23 @@ export default class App extends React.Component<Props, State> {
     } catch {}
   };
 
+  cerrarTrackCelebracion = () => {
+    this.setState({ trackCelebracion: null });
+  };
+
+  abrirTrackDesdeCelebracion = (trackId: string) => {
+    const trackPildoras = plan.pildoras.filter(
+      (p) => plan.grupos.find((g) => g.id === p.grupo)?.pagina === trackId,
+    );
+    const siguientePendiente = trackPildoras.find(
+      (p) => !this.state.completadas.includes(p.id),
+    );
+    this.setState({ trackCelebracion: null }, () => {
+      if (siguientePendiente) this.abrir(siguientePendiente.id);
+      else this.nav(trackId);
+    });
+  };
+
   marcarCompletada(raw: Pildora, forzarCompletar = false) {
     const { completadas } = this.state;
     const yaEstaba = completadas.includes(raw.id);
@@ -312,6 +338,30 @@ export default class App extends React.Component<Props, State> {
       track("course_completed", { total_pildoras: total });
     }
     this.guardar(nuevas);
+    if (ahora && nuevas.length < total) {
+      const pagina = plan.grupos.find((g) => g.id === raw.grupo)?.pagina;
+      if (pagina && ["fundamentos", "agentes", "cowork"].includes(pagina)) {
+        const trackPildoras = plan.pildoras.filter(
+          (p) => plan.grupos.find((g) => g.id === p.grupo)?.pagina === pagina,
+        );
+        const antesCompletadas = trackPildoras.filter((p) =>
+          completadas.includes(p.id),
+        ).length;
+        const despuesCompletadas = trackPildoras.filter((p) =>
+          nuevas.includes(p.id),
+        ).length;
+        if (
+          antesCompletadas < trackPildoras.length &&
+          despuesCompletadas === trackPildoras.length
+        ) {
+          this.setState({ trackCelebracion: pagina });
+          track("track_completed", {
+            track: pagina,
+            total_pildoras: trackPildoras.length,
+          });
+        }
+      }
+    }
   }
 
   desplazarCarrusel(dir: number) {
@@ -333,13 +383,12 @@ export default class App extends React.Component<Props, State> {
       finVideo,
       nombreCert,
       celebracionCerrada,
-      busqueda,
+      trackCelebracion,
       playbackRate,
     } = this.state;
 
     const totalPildoras = pildoras.length;
-    const ordinal = (id: number) =>
-      String(pildoras.findIndex((p) => p.id === id) + 1).padStart(2, "0");
+    const ordinal = numeroEnTrack;
     const done = (id: number) => completadas.includes(id);
     const nDone = completadas.filter((id) =>
       pildoras.some((p) => p.id === id),
@@ -367,49 +416,33 @@ export default class App extends React.Component<Props, State> {
         : undefined;
     const paginaActiva =
       paginaDetalle || (vista === "certificado" ? "fundamentos" : vista);
-    const tabStyle = (v: string) => ({
-      color: paginaActiva === v
-        ? "#0078D4"
-        : "#605E5C",
-      background: paginaActiva === v
-        ? "#EFF6FC"
-        : "transparent",
-    });
-
-    // Búsqueda en el catálogo actual
-    const q = busqueda.trim().toLowerCase();
-    const coincide = (p: Pildora) => {
-      if (!q) return true;
-      const haystack = [
-        p.titulo,
-        p.nivel,
-        ...p.objetivos,
-        ...p.resumen,
-        ...p.prompts,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
-    };
 
     const gruposVista = grupos
       .filter((g) => g.pagina === vista)
       .map((g) => {
-        const items = pildoras.filter((p) => p.grupo === g.id && coincide(p));
-        const esCarrusel = items.length > 4 && !q;
+        const items = pildoras.filter((p) => p.grupo === g.id);
+        const esCarrusel = items.length > 4;
         return { ...g, items, esCarrusel };
       })
       .filter((g) => g.items.length > 0);
 
     // Vista rápida del progreso del bloque actual
     const tileColors = ["#F25022", "#7FBA00", "#00A4EF", "#FFB900"];
+    const msQuadrantColor = (idx: number) => {
+      const row = Math.floor(idx / 4);
+      const col = idx % 4;
+      if (row < 2 && col < 2) return "#F25022";
+      if (row < 2 && col >= 2) return "#7FBA00";
+      if (row >= 2 && col < 2) return "#00A4EF";
+      return "#FFB900";
+    };
     const tiles = pildorasVista.map((p, i) => {
       const esSig = p.id === siguiente.id && !done(p.id);
       const img = PILDORA_APP_ICON[p.id] || "";
       if (done(p.id)) {
         return {
           p,
-          bg: tileColors[i % 4],
+          bg: vista === "fundamentos" ? msQuadrantColor(i) : tileColors[i % 4],
           fg: "#fff",
           border: "1px solid transparent",
           icono: "✓",
@@ -541,10 +574,15 @@ export default class App extends React.Component<Props, State> {
       this.showToast("Enlace directo a esta píldora copiado");
     };
 
-    const enviarSugerencia = () => {
-      const text = sugerencia.trim();
-      if (!text) return;
-      track("suggestion_submitted", { sugerencia: text });
+    const enviarSugerencia = ({ texto, nombre, contacto }: FeedbackSubmission) => {
+      if (!texto) return;
+      identifyFeedbackAuthor(nombre, contacto);
+      track("suggestion_submitted", {
+        sugerencia: texto,
+        origen: vista,
+        ...(nombre ? { nombre } : {}),
+        ...(contacto ? { contacto } : {}),
+      });
       this.setState({ sugerencia: "" });
       this.showToast("Sugerencia registrada.");
     };
@@ -561,107 +599,148 @@ export default class App extends React.Component<Props, State> {
           minHeight: "100vh",
           display: "flex",
           flexDirection: "column",
-          background: "#FAF9F8",
+          background: vista === "equipo" ? "#ffffff" : "#FAF9F8",
         }}
       >
         {/* NAV */}
-        <header
-          className="no-print"
-          style={{
-            background: "#fff",
-            borderBottom: "1px solid #EDEBE9",
-            position: "sticky",
-            top: 0,
-            zIndex: 50,
-          }}
-        >
-          <div
-            className="nav-inner"
-            style={{
-              maxWidth: "1400px",
-              margin: "0 auto",
-              padding: "0 32px",
-              height: "58px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "12px",
-            }}
-          >
-            <div
-              onClick={() => this.nav("fundamentos")}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                cursor: "pointer",
-              }}
+        <header className="no-print site-header" data-open={this.state.menuAbierto ? "" : undefined}>
+          <div className="nav-row">
+            <a
+              href={`${BASE_PATH}/`}
+              className="nav-brand"
+              aria-label="Plan Formativo de Copilot, portada"
             >
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "9px 9px",
-                  gap: "2px",
-                }}
-              >
-                <div style={{ width: 9, height: 9, background: "#F25022" }} />
-                <div style={{ width: 9, height: 9, background: "#7FBA00" }} />
-                <div style={{ width: 9, height: 9, background: "#00A4EF" }} />
-                <div style={{ width: 9, height: 9, background: "#FFB900" }} />
-              </div>
-              <span
-                style={{
-                  fontSize: "15.5px",
-                  fontWeight: 600,
-                  color: "#201F1E",
-                }}
-              >
-                Plan Formativo de Copilot
+              <span className="nav-ms-mark" aria-hidden="true">
+                <span style={{ background: "#F25022" }} />
+                <span style={{ background: "#7FBA00" }} />
+                <span style={{ background: "#00A4EF" }} />
+                <span style={{ background: "#FFB900" }} />
               </span>
-            </div>
+              <span className="nav-wordmark">
+                Plan Formativo
+                <br />
+                de Copilot
+              </span>
+            </a>
 
-            <nav
-              className="nav-tabs"
-              style={{ display: "flex", alignItems: "center", gap: "4px" }}
-            >
+            <nav aria-label="Navegación principal" className="nav-tabs">
               {[
                 { id: "fundamentos", label: "Fundamentos" },
                 { id: "agentes", label: "Agentes" },
                 { id: "cowork", label: "Cowork" },
-                { id: "equipo", label: "El equipo" },
               ].map((t) => (
                 <button
                   key={t.id}
+                  type="button"
                   onClick={() => this.nav(t.id)}
-                  className="hv0"
-                  style={{
-                    ...tabStyle(t.id),
-                    border: "none",
-                    fontFamily: "inherit",
-                    fontSize: "13.5px",
-                    fontWeight: 600,
-                    padding: "7px 12px",
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    whiteSpace: "nowrap",
-                  }}
+                  aria-current={paginaActiva === t.id ? "page" : undefined}
+                  className="nav-link"
                 >
-                  <span>{t.label}</span>
+                  {t.label}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => this.nav("equipo")}
+                aria-current={paginaActiva === "equipo" ? "page" : undefined}
+                className="nav-cta nav-cta-copilot"
+              >
+                Cómo contribuir
+                <svg
+                  className="nav-cta-chevron"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
+              </button>
             </nav>
 
-            <div className="nav-copilot-logo" style={{ display: "flex", alignItems: "center" }}>
-              <img
-                src={asset("/img/copilot-logo.png")}
-                alt="Copilot"
-                style={{ height: "28px" }}
-              />
-            </div>
+            <button
+              type="button"
+              className="nav-menu-toggle"
+              aria-label={this.state.menuAbierto ? "Cerrar el menú" : "Abrir el menú"}
+              aria-expanded={this.state.menuAbierto}
+              aria-controls="menu-movil"
+              onClick={() =>
+                this.setState((s) => ({ menuAbierto: !s.menuAbierto }))
+              }
+            >
+              {this.state.menuAbierto ? (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
+                  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
+                  <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+                </svg>
+              )}
+            </button>
           </div>
+
+          {this.state.menuAbierto && (
+            <div id="menu-movil" className="nav-mobile-drawer">
+              <nav aria-label="Menú móvil" className="nav-mobile-list">
+                {[
+                  { id: "fundamentos", label: "Fundamentos" },
+                  { id: "agentes", label: "Agentes" },
+                  { id: "cowork", label: "Cowork" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => this.nav(t.id)}
+                    aria-current={paginaActiva === t.id ? "page" : undefined}
+                    className="nav-mobile-link"
+                  >
+                    <span>{t.label}</span>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.65"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 3.5L10.5 8 6 12.5" />
+                    </svg>
+                  </button>
+                ))}
+              </nav>
+              <button
+                type="button"
+                onClick={() => this.nav("equipo")}
+                aria-current={paginaActiva === "equipo" ? "page" : undefined}
+                className="nav-cta nav-cta-copilot nav-cta-mobile"
+              >
+                Cómo contribuir
+                <svg
+                  className="nav-cta-chevron"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
+              </button>
+            </div>
+          )}
         </header>
 
         {/* CATÁLOGOS */}
@@ -729,8 +808,11 @@ export default class App extends React.Component<Props, State> {
                       maxWidth: "560px",
                     }}
                   >
-                    {totalPildorasVista} píldoras ({totalMinVista} min en total)
-                    con resumen, prompts copiables y retos prácticos.
+                    {vista === "fundamentos"
+                      ? `Usa Copilot Chat y las apps de Microsoft 365 en tu trabajo diario. ${totalPildorasVista} píldoras en ${totalMinVista} min, con prompts listos para probar y práctica guiada.`
+                      : vista === "agentes"
+                        ? `Trabaja con Prompt Coach, Researcher y Analyst, y crea tus propios agentes para el equipo. ${totalPildorasVista} píldoras en ${totalMinVista} min, con ejemplos y práctica guiada.`
+                        : `Delega tareas de varios pasos, sigue cada avance y revisa los resultados con criterio. ${totalPildorasVista} píldoras en ${totalMinVista} min, con casos y práctica guiada.`}
                   </p>
 
                   {this.props.mostrarProgreso !== false ? (
@@ -739,46 +821,45 @@ export default class App extends React.Component<Props, State> {
                       style={{
                         display: "flex",
                         alignItems: "center",
-                        gap: "16px",
+                        gap: "12px",
                         flexWrap: "wrap",
                         marginTop: "8px",
                       }}
                     >
                       <button
+                        type="button"
                         onClick={() => this.abrir(siguiente.id)}
-                        className="hv4"
+                        className="nav-cta"
                         style={{
-                          background: "#0078D4",
-                          color: "#fff",
-                          border: "none",
-                          fontFamily: "inherit",
+                          height: "44px",
+                          padding: "0 20px",
                           fontSize: "15px",
-                          fontWeight: 600,
-                          padding: "12px 24px",
-                          borderRadius: "4px",
-                          cursor: "pointer",
                         }}
                       >
-                        {nDoneVista === 0
-                          ? `Empezar por la píldora ${ordinal(siguiente.id)}`
-                          : nDoneVista === totalPildorasVista
-                            ? "Repasar desde el principio"
-                            : `Continuar por la píldora ${ordinal(siguiente.id)}`}
+                        <span>
+                          {nDoneVista === 0
+                            ? `Empezar por la píldora ${ordinal(siguiente.id)}`
+                            : nDoneVista === totalPildorasVista
+                              ? "Repasar desde el principio"
+                              : `Continuar por la píldora ${ordinal(siguiente.id)}`}
+                        </span>
                       </button>
 
                       {nDone > 0 ? (
                         <button
+                          type="button"
                           onClick={copiarEnlaceProgreso}
                           className="hv0"
                           style={{
-                            background: "#fff",
-                            border: "1px solid #D2D0CE",
-                            borderRadius: "4px",
-                            padding: "11px 16px",
+                            height: "44px",
+                            background: "#ffffff",
+                            border: "1px solid #e5e5e5",
+                            borderRadius: "10px",
+                            padding: "0 18px",
                             fontFamily: "inherit",
                             fontSize: "14px",
                             fontWeight: 600,
-                            color: "#323130",
+                            color: "#0a0a0a",
                             cursor: "pointer",
                           }}
                         >
@@ -788,14 +869,16 @@ export default class App extends React.Component<Props, State> {
 
                       {nDone === totalPildoras ? (
                         <button
+                          type="button"
                           onClick={() => this.nav("certificado")}
                           className="hv6"
                           style={{
+                            height: "44px",
                             background: "#107C41",
                             color: "#fff",
                             border: "none",
-                            borderRadius: "4px",
-                            padding: "12px 20px",
+                            borderRadius: "10px",
+                            padding: "0 20px",
                             fontFamily: "inherit",
                             fontSize: "14px",
                             fontWeight: 600,
@@ -813,11 +896,11 @@ export default class App extends React.Component<Props, State> {
                 <div
                   className="mosaic-panel"
                   style={{
-                    flex: "0 0 360px",
+                    flex: vista === "fundamentos" ? "0 0 420px" : "0 0 360px",
                     background: "#FAF9F8",
                     border: "1px solid #EDEBE9",
-                    borderRadius: "8px",
-                    padding: "16px",
+                    borderRadius: "14px",
+                    padding: "18px",
                     display: "flex",
                     flexDirection: "column",
                     gap: "12px",
@@ -868,7 +951,7 @@ export default class App extends React.Component<Props, State> {
                         style={{
                           aspectRatio: "1 / 1",
                           padding: "4px",
-                          borderRadius: "6px",
+                          borderRadius: "8px",
                           background: t.bg,
                           color: t.fg,
                           border: t.border,
@@ -902,7 +985,7 @@ export default class App extends React.Component<Props, State> {
               </div>
             </section>
 
-            {/* BUSCADOR */}
+            {/* PÍLDORAS */}
             <div
               className="section-wrap"
               style={{
@@ -914,65 +997,7 @@ export default class App extends React.Component<Props, State> {
                 gap: "36px",
               }}
             >
-              <div className="search-bar">
-                <label
-                  htmlFor="buscar-pildoras"
-                  style={{
-                    fontSize: "13.5px",
-                    fontWeight: 600,
-                    color: "#323130",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  Buscar
-                </label>
-                <input
-                  id="buscar-pildoras"
-                  type="search"
-                  className="search-input"
-                  value={busqueda}
-                  onChange={(e) => this.setState({ busqueda: e.target.value })}
-                  placeholder="Ej.: Excel, Teams, correo"
-                />
-              </div>
-
-              {gruposVista.length === 0 ? (
-                <div
-                  style={{
-                    background: "#fff",
-                    border: "1px solid #EDEBE9",
-                    borderRadius: "8px",
-                    padding: "40px 24px",
-                    textAlign: "center",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "12px",
-                  }}
-                >
-                  <span style={{ fontSize: "16px", fontWeight: 600, color: "#201F1E" }}>
-                    No hay píldoras que coincidan con esa búsqueda.
-                  </span>
-                  <button
-                    onClick={() => this.setState({ busqueda: "" })}
-                    className="hv4"
-                    style={{
-                      background: "#0078D4",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "4px",
-                      padding: "9px 18px",
-                      fontFamily: "inherit",
-                      fontSize: "14px",
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Ver todas las píldoras
-                  </button>
-                </div>
-              ) : (
-                gruposVista.map((g) => (
+              {gruposVista.map((g) => (
                   <section
                     key={g.id}
                     style={{
@@ -1230,68 +1255,31 @@ export default class App extends React.Component<Props, State> {
                       })}
                     </div>
                   </section>
-                ))
-              )}
+                ))}
 
               {/* Buzón de sugerencias (envía a PostHog sin abrir mailto) */}
-              <div
-                style={{
-                  background: "#fff",
-                  border: "1px solid #EDEBE9",
-                  borderRadius: "8px",
-                  padding: "24px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "12px",
-                }}
+              <section
+                className="rd-feedback-section"
+                aria-labelledby="sugerencia-titulo"
               >
-                <label
-                  htmlFor="sugerencia-input"
-                  style={{
-                    fontSize: "17px",
-                    fontWeight: 700,
-                    color: "#201F1E",
-                  }}
-                >
-                  ¿Falta algún tema?
-                </label>
-                <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-                  <input
-                    id="sugerencia-input"
-                    value={sugerencia}
-                    onChange={(e) => this.setState({ sugerencia: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") enviarSugerencia();
-                    }}
-                    placeholder="Ej.: Copilot en OneNote, automatizar informes semanales"
-                    style={{
-                      flex: "1 1 260px",
-                      fontFamily: "inherit",
-                      fontSize: "14.5px",
-                      padding: "10px 14px",
-                      border: "1px solid #C8C6C4",
-                      borderRadius: "4px",
-                    }}
-                  />
-                  <button
-                    onClick={enviarSugerencia}
-                    className="hv4"
-                    style={{
-                      background: "#0078D4",
-                      color: "#fff",
-                      border: "none",
-                      fontFamily: "inherit",
-                      fontSize: "14.5px",
-                      fontWeight: 600,
-                      padding: "10px 20px",
-                      borderRadius: "4px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    Enviar sugerencia
-                  </button>
-                </div>
-              </div>
+                <h2 id="sugerencia-titulo" className="rd-feedback-heading">
+                  <span className="rd-highlight">¿Falta algún tema?</span>
+                </h2>
+                <p className="rd-feedback-lead">
+                  Cuéntanos qué caso de uso con Copilot te gustaría ver en la
+                  próxima píldora.
+                </p>
+                <FeedbackComposer
+                  id="sugerencia-input"
+                  label="Propón un tema para una píldora"
+                  hideLabel
+                  value={sugerencia}
+                  onChange={(v) => this.setState({ sugerencia: v })}
+                  onSubmit={enviarSugerencia}
+                  placeholder="Ej.: Copilot en OneNote, automatizar informes semanales o crear un agente para soporte..."
+                  submitLabel="Enviar sugerencia"
+                />
+              </section>
             </div>
           </main>
         ) : null}
@@ -1315,16 +1303,11 @@ export default class App extends React.Component<Props, State> {
             hayNext={hayNext}
             copiadoKey={copiadoKey}
             playbackRate={playbackRate}
-            archivos={plan.archivos[raw.id] || []}
             videoEl={videoEl}
             onVolver={this.volver}
             onPrev={() => hayPrev && this.abrir(pildoras[rawIdx - 1].id)}
             onNext={() => hayNext && this.abrir(pildoras[rawIdx + 1].id)}
             onToggleCompletar={() => this.marcarCompletada(raw, false)}
-            onCompletarYSiguiente={() => {
-              this.marcarCompletada(raw, true);
-              if (hayNext) this.abrir(pildoras[rawIdx + 1].id);
-            }}
             onCerrarFinVideo={() => this.setState({ finVideo: null })}
             onCopiarPrompt={(texto, idx) => {
               const key = `${raw.id}-${idx}`;
@@ -1350,7 +1333,6 @@ export default class App extends React.Component<Props, State> {
               });
             }}
             onCompartirEnlace={copiarEnlacePildora}
-            onNotify={(msg) => this.showToast(msg)}
           />
         ) : null}
 
@@ -1376,12 +1358,26 @@ export default class App extends React.Component<Props, State> {
         ) : null}
 
         {/* EQUIPO */}
-        {vista === "equipo" ? <EquipoView /> : null}
+        {vista === "equipo" ? (
+          <EquipoView
+            onEnviarPropuesta={({ texto, nombre, contacto }) => {
+              identifyFeedbackAuthor(nombre, contacto);
+              track("suggestion_submitted", {
+                sugerencia: texto,
+                origen: "equipo",
+                ...(nombre ? { nombre } : {}),
+                ...(contacto ? { contacto } : {}),
+              });
+              this.showToast("Propuesta registrada.");
+            }}
+          />
+        ) : null}
 
         {/* MODAL CELEBRACIÓN */}
         {nDone === totalPildoras &&
         !celebracionCerrada &&
-        vista !== "certificado" ? (
+        vista !== "certificado" &&
+        !trackCelebracion ? (
           <CelebracionModal
             totalPildoras={totalPildoras}
             onCerrar={this.cerrarCeleb}
@@ -1390,6 +1386,38 @@ export default class App extends React.Component<Props, State> {
               this.nav("certificado");
             }}
             onLinkedIn={compartirLinkedIn}
+          />
+        ) : null}
+
+        {trackCelebracion ? (
+          <TrackCelebrationModal
+            trackCompletado={
+              plan.grupos.find((g) => g.pagina === trackCelebracion)?.pagina ===
+              "fundamentos"
+                ? "Fundamentos"
+                : plan.grupos.find((g) => g.pagina === trackCelebracion)?.pagina ===
+                    "agentes"
+                  ? "Agentes"
+                  : "Cowork"
+            }
+            tracks={["fundamentos", "agentes", "cowork"].map((id) => {
+              const trackPildoras = plan.pildoras.filter(
+                (p) => plan.grupos.find((g) => g.id === p.grupo)?.pagina === id,
+              );
+              return {
+                id,
+                nombre:
+                  id === "fundamentos"
+                    ? "Fundamentos"
+                    : id === "agentes"
+                      ? "Agentes"
+                      : "Cowork",
+                total: trackPildoras.length,
+                completadas: trackPildoras.filter((p) => done(p.id)).length,
+              };
+            })}
+            onClose={this.cerrarTrackCelebracion}
+            onOpenTrack={this.abrirTrackDesdeCelebracion}
           />
         ) : null}
 
@@ -1419,44 +1447,63 @@ export default class App extends React.Component<Props, State> {
         ) : null}
 
         {/* FOOTER */}
-        <footer
-          className="no-print"
-          style={{
-            background: "#fff",
-            borderTop: "1px solid #EDEBE9",
-            marginTop: "auto",
-          }}
-        >
-          <div
-            className="footer-inner"
-            style={{
-              maxWidth: "1400px",
-              margin: "0 auto",
-              padding: "20px 32px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "12px",
-              fontSize: "12.5px",
-              color: "#605E5C",
-            }}
-          >
-            <span>Plan Formativo de Copilot</span>
-            <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
-              <span
-                onClick={() => this.nav("certificado")}
-                className="hv7"
-                style={{ cursor: "pointer" }}
-              >
-                Certificado
-              </span>
-              <span
-                onClick={() => this.nav("equipo")}
-                className="hv7"
-                style={{ cursor: "pointer" }}
-              >
-                El equipo
-              </span>
+        <footer className="site-footer no-print">
+          <div className="site-footer-card">
+            <div className="site-footer-inner">
+              <div className="site-footer-top">
+                <p className="site-footer-heading">Aprende y comparte Copilot</p>
+                <div className="site-footer-actions">
+                  <button
+                    type="button"
+                    className="nav-cta nav-cta-copilot"
+                    onClick={() => this.nav("equipo")}
+                  >
+                    <span>Cómo contribuir</span>
+                  </button>
+                  <a
+                    className="site-footer-outline"
+                    href="https://github.com/lucia-corsan/formacion-copilot"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61a3.18 3.18 0 0 0-1.33-1.76c-1.09-.74.08-.73.08-.73a2.52 2.52 0 0 1 1.84 1.24 2.56 2.56 0 0 0 3.5 1 2.56 2.56 0 0 1 .76-1.61c-2.67-.3-5.47-1.33-5.47-5.93a4.64 4.64 0 0 1 1.24-3.22 4.31 4.31 0 0 1 .12-3.18s1.01-.32 3.3 1.23a11.38 11.38 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23a4.31 4.31 0 0 1 .12 3.18 4.64 4.64 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92a2.87 2.87 0 0 1 .82 2.23v3.3c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
+                    </svg>
+                    <span>Ver en GitHub</span>
+                  </a>
+                </div>
+              </div>
+              <div className="site-footer-bottom">
+                <ul className="site-footer-links">
+                  <li>
+                    <button
+                      type="button"
+                      className="site-footer-link"
+                      onClick={() => this.nav("fundamentos")}
+                    >
+                      Fundamentos
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="site-footer-link"
+                      onClick={() => this.nav("agentes")}
+                    >
+                      Agentes
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className="site-footer-link"
+                      onClick={() => this.nav("cowork")}
+                    >
+                      Cowork
+                    </button>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </footer>

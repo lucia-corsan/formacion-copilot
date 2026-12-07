@@ -188,7 +188,7 @@ export const plan: {
           "La licencia asignada y la configuración de la organización determinan qué experiencias y funciones tengo",
           "Copilot funciona igual en todas las cuentas de trabajo",
         ],
-        correcta: 1,
+        correcta: 0,
         explicacion: "La disponibilidad depende de la licencia, la aplicación, la configuración del tenant y el despliegue de funciones.",
       },
       recursos: [
@@ -1585,3 +1585,14 @@ const posicion = new Map(ordenCurso.map((id, index) => [id, index]));
 plan.pildoras.sort(
   (a, b) => (posicion.get(a.id) ?? 0) - (posicion.get(b.id) ?? 0),
 );
+
+const paginaDe = (p: Pildora) =>
+  plan.grupos.find((g) => g.id === p.grupo)?.pagina;
+
+// Posición de la píldora dentro de su track, empezando en 01 en cada uno.
+export function numeroEnTrack(id: number): string {
+  const p = plan.pildoras.find((x) => x.id === id);
+  if (!p) return "";
+  const pos = plan.pildoras.filter((x) => paginaDe(x) === paginaDe(p)).indexOf(p);
+  return String(pos + 1).padStart(2, "0");
+}

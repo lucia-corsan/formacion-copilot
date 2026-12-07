@@ -1,80 +1,245 @@
-import React, { Fragment } from "react";
+import React, { Fragment, useState } from "react";
+import { equipo } from "../data/equipo";
 import { asset } from "./icons";
+import { FeedbackComposer, type FeedbackSubmission } from "./FeedbackComposer";
 
-export function EquipoView() {
+export function EquipoView({
+  onEnviarPropuesta,
+}: {
+  onEnviarPropuesta: (submission: FeedbackSubmission) => void;
+}) {
+  const [propuesta, setPropuesta] = useState("");
+  const [enviada, setEnviada] = useState(false);
+
+  const enviar = (submission: FeedbackSubmission) => {
+    if (!submission.texto) return;
+    onEnviarPropuesta(submission);
+    setPropuesta("");
+    setEnviada(true);
+  };
+
+  const irAColaborar = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const el = document.getElementById("colaborar");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    const campo = document.getElementById("collab-msg");
+    if (campo instanceof HTMLTextAreaElement) campo.focus({ preventScroll: true });
+  };
+
   return (
-    <div
-      data-screen-label="El equipo"
-      style={{
-        maxWidth: "680px",
-        margin: "0 auto",
-        padding: "64px 24px 88px",
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: "20px",
-        textAlign: "center",
-      }}
+    <main
+      data-screen-label="Cómo contribuir"
+      className="equipo-page"
+      style={{ flex: 1, background: "#ffffff" }}
     >
-      <div
-        style={{
-          width: "120px",
-          height: "120px",
-          borderRadius: "50%",
-          overflow: "hidden",
-          boxShadow: "0 2px 8px rgba(0,0,0,.10)",
-        }}
-      >
-        <img
-          src={asset("/img/lucia.png")}
-          alt="Lucía"
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            transform: "scale(1.10)",
-            transformOrigin: "52% 32%",
-          }}
-        />
+      <section className="equipo-hero" aria-labelledby="equipo-title">
+        <div className="equipo-hero-copy">
+          <h1 id="equipo-title" className="equipo-hero-heading">
+            Quién construye este plan.
+          </h1>
+          <p className="equipo-hero-lead">
+            Un proyecto colaborativo creado por personas de Microsoft para que
+            cualquier equipo le pierda el miedo a Copilot y lo use en su trabajo
+            diario, píldora a píldora.
+          </p>
+        </div>
+
+        <a
+          href="#colaborar"
+          onClick={irAColaborar}
+          className="equipo-hero-btn"
+        >
+          <span>Sumarme al equipo</span>
+          <svg
+            className="equipo-hero-chevron"
+            width="18"
+            height="18"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3.5 6L8 10.5 12.5 6" />
+          </svg>
+        </a>
+      </section>
+
+      <div className="equipo-content">
+        <section aria-labelledby="equipo-colaboradores-title">
+          <header className="equipo-section-header">
+            <h2 id="equipo-colaboradores-title" className="equipo-section-heading">
+              Colaboradores
+            </h2>
+            <p className="equipo-section-lead">
+              De momento arrancamos con una persona y espacio abierto para sumar más voces.
+            </p>
+          </header>
+
+          <div className="equipo-team-grid">
+            {equipo.map((m) => (
+              <article key={m.nombre} className="equipo-card">
+                <div className="equipo-card-media equipo-card-media-member">
+                  <div className="equipo-card-media-inner">
+                    {m.foto ? (
+                      <div className="equipo-avatar">
+                        <img
+                          src={asset(m.foto)}
+                          alt={m.nombre}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            transform: "scale(1.1)",
+                            transformOrigin: m.fotoOrigin || "50% 35%",
+                            display: "block",
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="equipo-avatar equipo-avatar-initials"
+                        style={{
+                          background: m.colorFondo || "#EFF6FC",
+                          color: m.colorTexto || "#0078D4",
+                        }}
+                      >
+                        {m.iniciales || m.nombre.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="equipo-card-body">
+                  <div>
+                    <h3 className="equipo-card-name">{m.nombre}</h3>
+                    <p className="equipo-card-role">{m.rol}</p>
+                  </div>
+
+                  <p className="equipo-card-bio">{m.bio}</p>
+
+                  <div className="equipo-card-foot">
+                    <span className="equipo-card-area">{m.area}</span>
+                    <a
+                      href={m.linkedin}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="equipo-outline-btn"
+                    >
+                      LinkedIn ↗
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+
+            <article className="equipo-card equipo-card-open">
+              <div className="equipo-card-media equipo-card-media-open" aria-hidden="true">
+                <div className="equipo-card-media-inner">
+                  <div className="equipo-open-circle">
+                    <svg
+                      width="28"
+                      height="28"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div className="equipo-card-body">
+                <div>
+                  <h3 className="equipo-card-name">Tu sitio está aquí</h3>
+                  <p className="equipo-card-role">Colaboración abierta</p>
+                </div>
+
+                <p className="equipo-card-bio">
+                  ¿Usas Copilot, Agentes o Cowork con clientes y quieres aportar
+                  una píldora, un reto práctico o revisar contenido? Súmate al
+                  proyecto.
+                </p>
+
+                <div className="equipo-card-foot equipo-card-foot-start">
+                  <a
+                    href="https://www.linkedin.com/in/luciacordero/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="nav-cta"
+                    style={{ textDecoration: "none", height: "40px" }}
+                  >
+                    <span>Escribir a Lucía ↗</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="colaborar" className="equipo-collab-grid">
+          <div className="equipo-panel">
+            <h3 className="equipo-panel-title">Cómo puedes colaborar</h3>
+            <ul className="equipo-collab-list">
+              {[
+                {
+                  titulo: "Grabar o redactar una píldora",
+                  desc: "Comparte un caso real de 3 a 8 minutos en Fundamentos, Agentes o Cowork.",
+                },
+                {
+                  titulo: "Aportar prompts y archivos de práctica",
+                  desc: "Suma ejemplos probados y documentos de prueba en Word, Excel o PowerPoint.",
+                },
+                {
+                  titulo: "Proponer temas o revisar contenido",
+                  desc: "Ayuda a mantener las píldoras actualizadas conforme evoluciona Copilot.",
+                },
+              ].map((item) => (
+                <li key={item.titulo} className="equipo-collab-item">
+                  <span className="equipo-collab-item-title">{item.titulo}</span>
+                  <span className="equipo-collab-item-desc">{item.desc}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="equipo-panel">
+            <div>
+              <h3 className="equipo-panel-title">Propón una píldora o súmate</h3>
+              <p className="equipo-panel-sub">
+                Cuéntanos qué tema echas en falta o en qué parte te gustaría
+                participar.
+              </p>
+            </div>
+
+            <div className="equipo-field">
+              <FeedbackComposer
+                id="collab-msg"
+                label="Tu idea o propuesta"
+                value={propuesta}
+                onChange={(v) => {
+                  setPropuesta(v);
+                  if (enviada) setEnviada(false);
+                }}
+                onSubmit={enviar}
+                placeholder="Ej.: me gustaría colaborar con una píldora sobre agentes en SharePoint..."
+                submitLabel="Enviar propuesta"
+                statusMessage={enviada ? "Propuesta registrada." : undefined}
+                rows={3}
+                defaultIdentityOpen
+              />
+            </div>
+          </div>
+        </section>
       </div>
-      <h1 style={{ margin: 0, fontSize: "34px", fontWeight: 700, color: "#201F1E" }}>
-        Hola, soy Lucía
-      </h1>
-      <p
-        style={{
-          margin: 0,
-          fontSize: "17px",
-          lineHeight: 1.6,
-          color: "#605E5C",
-          maxWidth: "480px",
-        }}
-      >
-        Trabajo en Microsoft ayudando a clientes como tú a sacar partido a
-        Copilot. He creado este plan formativo para que le pierdas el miedo y lo
-        conviertas en tu mejor compañero de trabajo, píldora a píldora.
-      </p>
-      <p style={{ margin: 0, fontSize: "15px", lineHeight: 1.5, color: "#605E5C" }}>
-        ¿Dudas, ideas o ganas de contarme cómo te va con Copilot?
-      </p>
-      <a
-        href="https://www.linkedin.com/in/luciacordero/"
-        target="_blank"
-        rel="noreferrer"
-        className="hv4"
-        style={{
-          fontSize: "15px",
-          fontWeight: 600,
-          color: "#fff",
-          background: "#0078D4",
-          textDecoration: "none",
-          padding: "12px 26px",
-          borderRadius: "4px",
-        }}
-      >
-        LinkedIn
-      </a>
-    </div>
+    </main>
   );
 }
 
@@ -428,6 +593,110 @@ export function CelebracionModal({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+export type TrackProgress = {
+  id: string;
+  nombre: string;
+  total: number;
+  completadas: number;
+};
+
+export function TrackCelebrationModal({
+  trackCompletado,
+  tracks,
+  onClose,
+  onOpenTrack,
+}: {
+  trackCompletado: string;
+  tracks: TrackProgress[];
+  onClose: () => void;
+  onOpenTrack: (trackId: string) => void;
+}) {
+  const confeti = [
+    { left: "9%", color: "#F25022", delay: "0s" },
+    { left: "23%", color: "#7FBA00", delay: ".3s" },
+    { left: "39%", color: "#00A4EF", delay: ".7s" },
+    { left: "56%", color: "#FFB900", delay: ".2s" },
+    { left: "72%", color: "#C239B3", delay: ".5s" },
+    { left: "89%", color: "#00A4EF", delay: ".9s" },
+  ];
+
+  return (
+    <div className="track-celebration-backdrop">
+      <section
+        className="track-celebration"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="track-celebration-title"
+      >
+        <div className="track-celebration-confetti" aria-hidden="true">
+          {confeti.map((piece, idx) => (
+            <span
+              key={idx}
+              style={{
+                left: piece.left,
+                background: piece.color,
+                animationDelay: piece.delay,
+              }}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          className="track-celebration-close"
+          onClick={onClose}
+          aria-label="Cerrar"
+        >
+          ×
+        </button>
+
+        <div className="track-celebration-check" aria-hidden="true">
+          ✓
+        </div>
+        <p className="track-celebration-eyebrow">Recorrido completado</p>
+        <h2 id="track-celebration-title">
+          ¡Enhorabuena! Has completado {trackCompletado}
+        </h2>
+        <p className="track-celebration-lead">
+          Ya tienes un track terminado. Elige otro para seguir aprendiendo:
+        </p>
+
+        <div className="track-celebration-grid">
+          {tracks.map((track) => {
+            const isComplete = track.completadas === track.total;
+            const hasProgress = track.completadas > 0;
+            const actionLabel = isComplete
+              ? "Repasar recorrido"
+              : hasProgress
+                ? "Continuar recorrido"
+                : "Empezar recorrido";
+            return (
+              <button
+                type="button"
+                key={track.id}
+                className={`track-celebration-card${isComplete ? " is-complete" : ""}`}
+                onClick={() => onOpenTrack(track.id)}
+              >
+                <span className="track-celebration-card-status">
+                  {isComplete ? "✓ Completado" : hasProgress ? "En curso" : "Por empezar"}
+                </span>
+                <img
+                  src={asset(`/img/track-${track.id}.svg`)}
+                  alt=""
+                  loading="lazy"
+                />
+                <span className="track-celebration-card-name">{track.nombre}</span>
+                <span className="track-celebration-card-action">
+                  {actionLabel} <span aria-hidden="true">→</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

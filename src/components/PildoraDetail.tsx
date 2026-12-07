@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { COPILOT_CHAT_URL, type ArchivoPractica, type Pildora } from "../data/plan";
+import { COPILOT_CHAT_URL, type Pildora } from "../data/plan";
 import { track } from "../lib/analytics";
-import { APP_ICONS, asset } from "./icons";
+import { asset } from "./icons";
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 
@@ -16,18 +16,15 @@ type Props = {
   hayNext: boolean;
   copiadoKey: string | null;
   playbackRate: number;
-  archivos: ArchivoPractica[];
   videoEl: React.ReactNode;
   onVolver: () => void;
   onPrev: () => void;
   onNext: () => void;
   onToggleCompletar: () => void;
-  onCompletarYSiguiente: () => void;
   onCerrarFinVideo: () => void;
   onCopiarPrompt: (texto: string, idx: number) => void;
   onChangeSpeed: (rate: number) => void;
   onCompartirEnlace: () => void;
-  onNotify: (msg: string) => void;
 };
 
 export function PildoraDetail({
@@ -41,109 +38,29 @@ export function PildoraDetail({
   hayNext,
   copiadoKey,
   playbackRate,
-  archivos,
   videoEl,
   onVolver,
   onPrev,
   onNext,
   onToggleCompletar,
-  onCompletarYSiguiente,
   onCerrarFinVideo,
   onCopiarPrompt,
   onChangeSpeed,
   onCompartirEnlace,
-  onNotify,
 }: Props) {
-  const [quizSel, setQuizSel] = useState<number | null>(null);
-  const [fbVote, setFbVote] = useState<"up" | "down" | null>(null);
-  const [fbComment, setFbComment] = useState("");
-  const [fbSent, setFbSent] = useState(false);
+  const [labObjective, setLabObjective] = useState(true);
+  const [labContext, setLabContext] = useState(false);
+  const [labSource, setLabSource] = useState(false);
+  const [labFormat, setLabFormat] = useState(false);
+  const [labStarted, setLabStarted] = useState(false);
 
   useEffect(() => {
-    setQuizSel(null);
-    setFbComment("");
-    setFbSent(false);
-    try {
-      const saved = localStorage.getItem("m365plan-fb-" + raw.id);
-      setFbVote(saved === "up" || saved === "down" ? saved : null);
-    } catch {
-      setFbVote(null);
-    }
+    setLabObjective(true);
+    setLabContext(false);
+    setLabSource(false);
+    setLabFormat(false);
+    setLabStarted(false);
   }, [raw.id]);
-
-  const answerQuiz = (optIdx: number) => {
-    setQuizSel(optIdx);
-    const acierto = optIdx === raw.quiz.correcta;
-    track("quiz_answered", {
-      pildora_id: raw.id,
-      pildora_titulo: raw.titulo,
-      acierto,
-      opcion: optIdx,
-    });
-  };
-
-  const voteFeedback = (vote: "up" | "down") => {
-    setFbVote(vote);
-    try {
-      localStorage.setItem("m365plan-fb-" + raw.id, vote);
-    } catch {}
-    track("pildora_feedback", {
-      pildora_id: raw.id,
-      pildora_titulo: raw.titulo,
-      util: vote === "up",
-    });
-    onNotify("Valoración guardada.");
-  };
-
-  const sendFeedbackComment = () => {
-    const text = fbComment.trim();
-    if (!text) return;
-    track("pildora_feedback_comment", {
-      pildora_id: raw.id,
-      pildora_titulo: raw.titulo,
-      util: fbVote === "up",
-      comentario: text,
-    });
-    setFbSent(true);
-    setFbComment("");
-    onNotify("Comentario enviado.");
-  };
-
-  const fileIcon = (nombre: string) => {
-    const ext = (nombre.split(".").pop() || "").toLowerCase();
-    const map: Record<string, string> = {
-      doc: "word",
-      docx: "word",
-      xls: "excel",
-      xlsx: "excel",
-      csv: "excel",
-      ppt: "powerpoint",
-      pptx: "powerpoint",
-      msg: "outlook",
-      eml: "outlook",
-    };
-    const app = map[ext];
-    return app ? (
-      <img src={APP_ICONS[app]} alt="" style={{ width: 22, height: 22 }} />
-    ) : (
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 20 20"
-        fill="none"
-        aria-hidden="true"
-        style={{ flexShrink: 0, color: "#605E5C" }}
-      >
-        <path
-          d="M5 2.5h6.5L15 6v11.5H5V2.5Z"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path d="M11 2.5V6.5h4" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
-    );
-  };
 
   return (
     <div
@@ -357,61 +274,39 @@ export function PildoraDetail({
                     justifyContent: "center",
                   }}
                 >
-                  {!selDone && hayNext ? (
+                  {!selDone ? (
                     <button
-                      onClick={onCompletarYSiguiente}
+                      type="button"
+                      onClick={onToggleCompletar}
                       className="hv6"
                       style={{
+                        height: "42px",
                         background: "#107C41",
                         color: "#fff",
                         border: "none",
                         fontFamily: "inherit",
-                        fontSize: "15px",
-                        fontWeight: 600,
-                        padding: "12px 24px",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Completar y siguiente
-                    </button>
-                  ) : null}
-                  {!selDone ? (
-                    <button
-                      onClick={onToggleCompletar}
-                      className={hayNext ? "hv0" : "hv6"}
-                      style={{
-                        background: hayNext ? "rgba(255,255,255,.15)" : "#107C41",
-                        color: "#fff",
-                        border: hayNext ? "1px solid rgba(255,255,255,.45)" : "none",
-                        fontFamily: "inherit",
                         fontSize: "14.5px",
                         fontWeight: 600,
-                        padding: "12px 20px",
-                        borderRadius: "4px",
+                        padding: "0 20px",
+                        borderRadius: "10px",
                         cursor: "pointer",
                       }}
                     >
-                      Solo marcar completada
+                      Marcar como completada
                     </button>
                   ) : null}
-                  {selDone && hayNext ? (
+                  {hayNext ? (
                     <button
+                      type="button"
                       onClick={onNext}
-                      className="hv4"
+                      className="nav-cta"
                       style={{
-                        background: "#0078D4",
-                        color: "#fff",
-                        border: "none",
-                        fontFamily: "inherit",
-                        fontSize: "15px",
-                        fontWeight: 600,
-                        padding: "12px 24px",
-                        borderRadius: "4px",
-                        cursor: "pointer",
+                        height: "42px",
+                        padding: "0 20px",
+                        fontSize: "14.5px",
                       }}
                     >
-                      Siguiente píldora
+                      <span>Siguiente píldora</span>
                     </button>
                   ) : null}
                 </div>
@@ -488,50 +383,10 @@ export function PildoraDetail({
               color: "#605E5C",
             }}
           >
-            El resumen, los prompts, el reto y el test ya están disponibles.
+            Los prompts, el reto y el test ya están disponibles.
           </span>
         </div>
       )}
-
-      {/* Resumen en 20 segundos */}
-      <div
-        style={{
-          background: "#EFF6FC",
-          border: "1px solid #C7E0F4",
-          borderRadius: "8px",
-          padding: "18px 22px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "10px",
-        }}
-      >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: "15px",
-            fontWeight: 700,
-            color: "#005A9E",
-          }}
-        >
-          Resumen en 20 segundos
-        </h2>
-        <ul
-          style={{
-            margin: 0,
-            paddingLeft: "20px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "6px",
-            color: "#201F1E",
-            fontSize: "15px",
-            lineHeight: 1.5,
-          }}
-        >
-          {raw.resumen.map((item, idx) => (
-            <li key={idx}>{item}</li>
-          ))}
-        </ul>
-      </div>
 
       {/* Qué aprenderás */}
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -571,6 +426,206 @@ export function PildoraDetail({
           </ul>
         </div>
       </div>
+
+      {raw.id === 4 ? (
+        <section className="prompt-lab" aria-labelledby="prompt-lab-title">
+          <header className="prompt-lab-header">
+            <div>
+              <p className="prompt-lab-kicker">Laboratorio interactivo</p>
+              <h2 id="prompt-lab-title">Construye una petición útil</h2>
+            </div>
+            <span className="prompt-lab-time">2 min</span>
+          </header>
+          <p className="prompt-lab-lead">
+            Prueba cómo cambia una respuesta cuando añades los elementos clave
+            de una petición. Todo sucede con datos ficticios.
+          </p>
+
+          <div className="prompt-lab-grid">
+            <aside className="prompt-lab-controls">
+              <p className="prompt-lab-controls-title">1. Añade información</p>
+              <button
+                type="button"
+                className={`prompt-lab-option${labObjective ? " is-active" : ""}`}
+                aria-pressed={labObjective}
+                onClick={() => setLabObjective((value) => !value)}
+              >
+                <span className="prompt-lab-check">
+                  {labObjective ? "✓" : "+"}
+                </span>
+                <span>
+                  <strong>Objetivo</strong>
+                  <small>Qué quieres conseguir</small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`prompt-lab-option${labContext ? " is-active" : ""}`}
+                aria-pressed={labContext}
+                onClick={() => setLabContext((value) => !value)}
+              >
+                <span className="prompt-lab-check">
+                  {labContext ? "✓" : "+"}
+                </span>
+                <span>
+                  <strong>Contexto</strong>
+                  <small>Para quién y en qué situación</small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`prompt-lab-option${labSource ? " is-active" : ""}`}
+                aria-pressed={labSource}
+                onClick={() => setLabSource((value) => !value)}
+              >
+                <span className="prompt-lab-check">
+                  {labSource ? "✓" : "+"}
+                </span>
+                <span>
+                  <strong>Fuente</strong>
+                  <small>Información que puede consultar</small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`prompt-lab-option${labFormat ? " is-active" : ""}`}
+                aria-pressed={labFormat}
+                onClick={() => setLabFormat((value) => !value)}
+              >
+                <span className="prompt-lab-check">
+                  {labFormat ? "✓" : "+"}
+                </span>
+                <span>
+                  <strong>Formato</strong>
+                  <small>Cómo quieres recibir el resultado</small>
+                </span>
+              </button>
+            </aside>
+
+            <div className="prompt-lab-chat">
+              <div className="prompt-lab-chatbar">
+                <div className="prompt-lab-chatbar-brand">
+                  <img src={asset("/img/copilot-logo.png")} alt="" />
+                  <span>Copilot</span>
+                </div>
+                <span className="prompt-lab-demo">Vista de práctica</span>
+              </div>
+
+              <div className="prompt-lab-messages">
+                <div className="prompt-lab-message prompt-lab-message-user">
+                  <span className="prompt-lab-message-label">Tu petición</span>
+                  <p>
+                    {labObjective
+                      ? "Resume los datos de ventas del equipo."
+                      : "Hazme un resumen."}
+                    {labContext
+                      ? " Es para preparar una reunión semanal con responsables comerciales."
+                      : ""}
+                    {labSource
+                      ? " Usa únicamente el archivo «Ventas_Q2.xlsx» adjunto."
+                      : ""}
+                    {labFormat
+                      ? " Devuelve máximo 5 puntos, con riesgos y siguientes pasos."
+                      : ""}
+                  </p>
+                </div>
+
+                {labStarted ? (
+                  <div className="prompt-lab-message prompt-lab-message-copilot">
+                    <span className="prompt-lab-message-label">Respuesta simulada</span>
+                    {labContext && labSource && labFormat ? (
+                      <>
+                        <p>
+                          <strong>Resumen para la reunión comercial</strong>
+                        </p>
+                        <ul>
+                          <li>Las ventas alcanzaron 1,84 M€ en el segundo trimestre.</li>
+                          <li>La región Norte creció un 12 % frente al trimestre anterior.</li>
+                          <li>El margen cayó 2 puntos en Sur por descuentos comerciales.</li>
+                        </ul>
+                        <p>
+                          <strong>Riesgo:</strong> confirmar si los datos excluyen devoluciones.
+                        </p>
+                        <p>
+                          <strong>Siguiente paso:</strong> revisar las 3 cuentas con mayor
+                          caída antes de la reunión.
+                        </p>
+                      </>
+                    ) : labObjective ? (
+                      <>
+                        <p>
+                          Puedo ayudarte a resumir las ventas, pero necesito concretar
+                          el resultado.
+                        </p>
+                        {labContext ? (
+                          <p>El contexto de la reunión ya ayuda a definir el enfoque.</p>
+                        ) : null}
+                        {labSource ? (
+                          <p>Usaré «Ventas_Q2.xlsx» como única fuente.</p>
+                        ) : null}
+                        {!labFormat ? (
+                          <p>Añade el formato que necesitas para hacer la respuesta fácil de usar.</p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p>
+                        ¿Qué datos quieres resumir y para qué necesitas el resultado?
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="prompt-lab-composer">
+                <span>
+                  {labObjective
+                    ? "Resumen de ventas"
+                    : "Describe tu tarea"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLabStarted(true);
+                    track("interactive_prompt_lab_used", {
+                      pildora_id: raw.id,
+                      objetivo: labObjective,
+                      contexto: labContext,
+                      fuente: labSource,
+                      formato: labFormat,
+                    });
+                  }}
+                  aria-label="Enviar petición simulada"
+                >
+                  ↑
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {labStarted ? (
+            <div
+              className={`prompt-lab-feedback${labContext && labSource && labFormat ? " is-good" : ""}`}
+            >
+              <strong>
+                {labContext && labSource && labFormat
+                  ? "Petición completa"
+                  : "Todavía puede mejorar"}
+              </strong>
+              <span>
+                {labContext && labSource && labFormat
+                  ? "Incluye objetivo, contexto, fuente y formato. También deja visible qué dato conviene verificar."
+                  : [
+                      labContext ? null : "Añade el contexto.",
+                      labSource ? null : "Indica una fuente.",
+                      labFormat ? null : "Define el formato.",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+              </span>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Prompts + botón Abrir Copilot */}
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -668,195 +723,6 @@ export function PildoraDetail({
         </div>
       </div>
 
-      {/* Mini reto práctico */}
-      <div
-        style={{
-          background: "#fff",
-          border: "1px solid #EDEBE9",
-          borderRadius: "8px",
-          padding: "20px 22px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "10px",
-          boxShadow: "0 1px 3px rgba(0,0,0,.04)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "8px",
-            flexWrap: "wrap",
-          }}
-        >
-          <span style={{ fontSize: "17px", fontWeight: 700, color: "#201F1E" }}>
-            {raw.reto.titulo}
-          </span>
-          <span
-            style={{
-              fontSize: "12px",
-              fontWeight: 700,
-              color: "#107C41",
-              background: "#DFF6DD",
-              padding: "3px 10px",
-              borderRadius: "999px",
-            }}
-          >
-            Reto de {raw.reto.tiempo}
-          </span>
-        </div>
-        <ol
-          style={{
-            margin: 0,
-            paddingLeft: "20px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "6px",
-            color: "#323130",
-            fontSize: "15px",
-            lineHeight: 1.5,
-          }}
-        >
-          {raw.reto.pasos.map((paso, idx) => (
-            <li key={idx}>{paso}</li>
-          ))}
-        </ol>
-      </div>
-
-      {/* Archivos de práctica */}
-      {archivos.length > 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <h2 style={{ margin: 0, fontSize: "21px", fontWeight: 700, color: "#201F1E" }}>
-            Archivos de práctica
-          </h2>
-          <p style={{ margin: 0, fontSize: "15px", color: "#605E5C" }}>
-            Descarga estos archivos de ejemplo para probar los prompts sin usar
-            datos reales de tu empresa.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            {archivos.map((a, aIdx) => (
-              <a
-                key={aIdx}
-                href={asset(a.url)}
-                download={a.nombre}
-                onClick={() =>
-                  track("practice_file_downloaded", {
-                    pildora_id: raw.id,
-                    archivo: a.nombre,
-                  })
-                }
-                className="hv8"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "12px",
-                  textDecoration: "none",
-                  background: "#fff",
-                  border: "1px solid #EDEBE9",
-                  borderRadius: "6px",
-                  padding: "14px 18px",
-                  color: "#323130",
-                }}
-              >
-                {fileIcon(a.nombre)}
-                <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <span style={{ fontSize: "15.5px", fontWeight: 600 }}>
-                    {a.nombre}
-                  </span>
-                  {a.descripcion ? (
-                    <span style={{ fontSize: "13px", color: "#605E5C" }}>
-                      {a.descripcion}
-                    </span>
-                  ) : null}
-                </div>
-                <span
-                  style={{
-                    marginLeft: "auto",
-                    color: "#0078D4",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  Descargar
-                </span>
-              </a>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* Micro-quiz de comprobación */}
-      <div
-        style={{
-          background: "#fff",
-          border: "1px solid #EDEBE9",
-          borderRadius: "8px",
-          padding: "20px 22px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-        }}
-      >
-        <h2 style={{ margin: 0, fontSize: "19px", fontWeight: 700, color: "#201F1E" }}>
-          Comprueba lo aprendido
-        </h2>
-        <p style={{ margin: 0, fontSize: "15.5px", fontWeight: 600, color: "#323130" }}>
-          {raw.quiz.pregunta}
-        </p>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          {raw.quiz.opciones.map((opt, idx) => {
-            const answered = quizSel !== null;
-            const isCorrect = idx === raw.quiz.correcta;
-            const isPicked = idx === quizSel;
-            const cls = !answered
-              ? "quiz-opt"
-              : isCorrect
-                ? "quiz-opt ok"
-                : isPicked
-                  ? "quiz-opt ko"
-                  : "quiz-opt";
-            return (
-              <button
-                key={idx}
-                className={cls}
-                onClick={() => answerQuiz(idx)}
-              >
-                <span style={{ fontWeight: 700 }}>
-                  {answered
-                    ? isCorrect
-                      ? "✓"
-                      : isPicked
-                        ? "✕"
-                        : "○"
-                    : String.fromCharCode(65 + idx) + "."}
-                </span>
-                <span>{opt}</span>
-              </button>
-            );
-          })}
-        </div>
-        {quizSel !== null ? (
-          <div
-            style={{
-              fontSize: "14px",
-              lineHeight: 1.5,
-              padding: "10px 14px",
-              borderRadius: "6px",
-              background:
-                quizSel === raw.quiz.correcta ? "#DFF6DD" : "#FFF4CE",
-              color: "#201F1E",
-            }}
-          >
-            <strong>
-              {quizSel === raw.quiz.correcta ? "Correcto. " : "No del todo. "}
-            </strong>
-            {raw.quiz.explicacion}
-          </div>
-        ) : null}
-      </div>
-
       {/* Recursos adicionales */}
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         <h2 style={{ margin: 0, fontSize: "21px", fontWeight: 700, color: "#201F1E" }}>
@@ -898,180 +764,89 @@ export function PildoraDetail({
         </div>
       </div>
 
-      {/* Feedback rápido 1 clic a PostHog */}
-      <div
-        style={{
-          background: "#fff",
-          border: "1px solid #EDEBE9",
-          borderRadius: "8px",
-          padding: "16px 20px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <span style={{ fontSize: "15px", fontWeight: 600, color: "#323130" }}>
-            ¿Te ha resultado útil esta píldora?
-          </span>
-          <div style={{ display: "flex", gap: "8px" }}>
-            <button
-              onClick={() => voteFeedback("up")}
-              style={{
-                fontFamily: "inherit",
-                fontSize: "13.5px",
-                fontWeight: 600,
-                padding: "7px 14px",
-                borderRadius: "4px",
-                border:
-                  fbVote === "up" ? "1px solid #107C41" : "1px solid #D2D0CE",
-                background: fbVote === "up" ? "#DFF6DD" : "#fff",
-                color: fbVote === "up" ? "#107C41" : "#323130",
-                cursor: "pointer",
-              }}
-            >
-              Sí, muy útil
-            </button>
-            <button
-              onClick={() => voteFeedback("down")}
-              style={{
-                fontFamily: "inherit",
-                fontSize: "13.5px",
-                fontWeight: 600,
-                padding: "7px 14px",
-                borderRadius: "4px",
-                border:
-                  fbVote === "down" ? "1px solid #A4262C" : "1px solid #D2D0CE",
-                background: fbVote === "down" ? "#FDE7E9" : "#fff",
-                color: fbVote === "down" ? "#A4262C" : "#323130",
-                cursor: "pointer",
-              }}
-            >
-              Se puede mejorar
-            </button>
-          </div>
-        </div>
-        {fbVote && !fbSent ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label
-              htmlFor="fb-comment-input"
-              style={{ fontSize: "13px", fontWeight: 600, color: "#605E5C" }}
-            >
-              {fbVote === "down"
-                ? "¿Qué mejorarías o qué echaste en falta? (opcional)"
-                : "¿Qué te resultó más útil? (opcional)"}
-            </label>
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-              <input
-                id="fb-comment-input"
-                value={fbComment}
-                onChange={(e) => setFbComment(e.target.value)}
-                style={{
-                  flex: "1 1 220px",
-                  fontFamily: "inherit",
-                  fontSize: "13.5px",
-                  padding: "8px 12px",
-                  border: "1px solid #C8C6C4",
-                  borderRadius: "4px",
-                }}
-              />
-              <button
-                onClick={sendFeedbackComment}
-                className="hv4"
-                style={{
-                  background: "#0078D4",
-                  color: "#fff",
-                  border: "none",
-                  fontFamily: "inherit",
-                  fontSize: "13.5px",
-                  fontWeight: 600,
-                  padding: "8px 16px",
-                  borderRadius: "4px",
-                  cursor: "pointer",
-                }}
-              >
-                Enviar comentario
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {/* Bottom completion & nav */}
+      {/* Navegación compacta */}
       <div
         className="detail-footer-nav"
         style={{
           display: "flex",
           alignItems: "center",
-          gap: "12px",
-          borderTop: "1px solid #EDEBE9",
+          gap: "10px",
+          borderTop: "1px solid #e5e5e5",
           paddingTop: "24px",
         }}
       >
         <button
+          type="button"
+          aria-pressed={selDone}
           onClick={onToggleCompletar}
           style={{
-            background: selDone ? "#DFF6DD" : "#107C41",
-            color: selDone ? "#107C41" : "#fff",
-            border: "1px solid #107C41",
+            height: "42px",
+            padding: "0 18px",
+            borderRadius: "10px",
+            background: selDone ? "#DFF6DD" : "#ffffff",
+            color: selDone ? "#0b5a2e" : "#0a0a0a",
+            border: selDone ? "1px solid #107C41" : "1px solid #d4d4d4",
             fontFamily: "inherit",
-            fontSize: "15px",
+            fontSize: "14px",
             fontWeight: 600,
-            padding: "11px 22px",
-            borderRadius: "4px",
             cursor: "pointer",
           }}
         >
-          {selDone ? "✓ Completada (desmarcar)" : "Marcar como completada"}
+          {selDone ? "✓ Completada" : "Marcar como completada"}
         </button>
         <div style={{ flex: 1 }} />
-        {hayPrev ? (
-          <button
-            onClick={onPrev}
-            className="hv0"
-            style={{
-              background: "#fff",
-              color: "#323130",
-              border: "1px solid #8A8886",
-              fontFamily: "inherit",
-              fontSize: "14px",
-              fontWeight: 600,
-              padding: "10px 18px",
-              borderRadius: "4px",
-              cursor: "pointer",
-            }}
-          >
-            Anterior
-          </button>
-        ) : null}
-        {hayNext ? (
-          <button
-            onClick={selDone ? onNext : onCompletarYSiguiente}
-            className="hv4"
-            style={{
-              background: "#0078D4",
-              color: "#fff",
-              border: "1px solid #0078D4",
-              fontFamily: "inherit",
-              fontSize: "14px",
-              fontWeight: 600,
-              padding: "10px 18px",
-              borderRadius: "4px",
-              cursor: "pointer",
-            }}
-          >
-            {selDone ? "Siguiente píldora" : "Completar y siguiente"}
-          </button>
-        ) : null}
+        <div className="detail-nav-links">
+          {hayPrev ? (
+            <button
+              type="button"
+              onClick={onPrev}
+              className="detail-nav-link detail-nav-link-prev"
+            >
+              <svg
+                className="detail-nav-arrow"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12.5 8h-9" />
+                <path d="M7.25 4.25L3.5 8l3.75 3.75" />
+              </svg>
+              <span>Anterior</span>
+            </button>
+          ) : null}
+          {hayNext ? (
+            <button
+              type="button"
+              onClick={onNext}
+              className="detail-nav-link detail-nav-link-next"
+            >
+              <span>Siguiente píldora</span>
+              <svg
+                className="detail-nav-arrow"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3.5 8h9" />
+                <path d="M8.75 4.25L12.5 8l-3.75 3.75" />
+              </svg>
+            </button>
+          ) : null}
+        </div>
       </div>
+
     </div>
   );
 }
